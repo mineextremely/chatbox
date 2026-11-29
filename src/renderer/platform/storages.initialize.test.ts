@@ -20,7 +20,6 @@ vi.mock('@capacitor-community/sqlite', () => ({
 }))
 vi.mock('.', () => ({ default: { isDesktopLike: false, type: 'mobile' } }))
 vi.mock('@/storage', () => ({ StorageKey: {} }))
-vi.mock('@/utils/sentry', () => ({ reportError: vi.fn() }))
 
 function deferred() {
   let resolve = () => {}

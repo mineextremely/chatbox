@@ -68,20 +68,6 @@ export interface Config {
   uuid: string
 }
 
-export interface SponsorAd {
-  text: string
-  url: string
-}
-
-export interface SponsorAboutBanner {
-  type: 'picture' | 'picture-text'
-  name: string
-  pictureUrl: string
-  link: string
-  title: string
-  description: string
-}
-
 export type ImageSource =
   | {
       type: 'url'
@@ -123,7 +109,6 @@ export interface Toast {
 }
 
 export interface RemoteConfig {
-  setting_chatboxai_first: boolean
   current_version: string
   product_ids: number[]
   knowledge_base_models?: {
@@ -196,8 +181,6 @@ export interface SessionAttachmentRagMaintenanceResult {
   canceledPurgedCount: number
   orphanDeletedIds: number[]
 }
-
-export type ChatboxAIModel = 'chatboxai-3.5' | 'chatboxai-4' | string
 
 export function copyMessage(source: Message): Message {
   return {
@@ -366,7 +349,7 @@ export function copyThreads(source?: SessionThread[], idMapping?: Map<string, st
 }
 
 // RAG related types
-export type KnowledgeBaseProviderMode = 'chatbox-ai' | 'custom'
+export type KnowledgeBaseProviderMode = 'custom'
 
 export interface KnowledgeBase {
   id: number

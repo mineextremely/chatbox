@@ -21,14 +21,6 @@ vi.mock('electron', () => ({
   },
 }))
 
-vi.mock('../adapters/sentry', () => ({
-  sentry: {
-    captureException: vi.fn(),
-    withScope: (callback: (scope: { setTag: () => void; setExtra: () => void }) => void) =>
-      callback({ setTag: vi.fn(), setExtra: vi.fn() }),
-  },
-}))
-
 vi.mock('../util', () => ({
   getLogger: () => ({
     debug: vi.fn(),
@@ -46,7 +38,7 @@ vi.mock('../store-node', () => ({
   },
 }))
 
-const EMBEDDING_MODEL = 'chatbox-ai:text-embedding-3-small'
+const EMBEDDING_MODEL = 'openai:text-embedding-3-small'
 let ragDb: typeof import('./db')
 let worker: typeof import('./file-loaders')
 
@@ -167,7 +159,7 @@ describe('session attachment indexing worker', () => {
         Promise.resolve({
           provider: {} as never,
           modelString: EMBEDDING_MODEL,
-          source: 'chatbox-ai-license',
+          source: 'default-embedding-model',
         }),
       embedValues: (_model, values) => {
         requestedTexts.push(...values)
@@ -298,7 +290,7 @@ describe('session attachment indexing worker', () => {
       resolveEmbeddingProvider: async () => ({
         provider: {} as never,
         modelString: EMBEDDING_MODEL,
-        source: 'chatbox-ai-license',
+        source: 'default-embedding-model',
       }),
       embedValues: async (_model, values) => values.map(() => [0, 1]),
     })

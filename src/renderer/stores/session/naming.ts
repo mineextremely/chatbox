@@ -4,9 +4,11 @@ import type { SessionHeader } from '@chatbox/core/ports'
 import { currentModelFactory } from '@/adapters/CurrentModelFactory'
 import { rendererApplication } from '@/app/renderer-application'
 import { languageNameMap } from '@/i18n/locales'
+import { getLogger } from '@/lib/utils'
 import { convertToModelMessages } from '@/packages/model-calls/message-utils'
 import { settingsService } from '@/settings-runtime'
-import { reportError } from '@/utils/sentry'
+
+const log = getLogger('naming')
 
 const namingService = new SessionNamingService({
   sessions: {
@@ -24,7 +26,7 @@ const namingService = new SessionNamingService({
         void Promise.resolve()
           .then(callback)
           .catch((error: unknown) => {
-            reportError(error, { domain: 'ai-generation', operation: 'generate_session_name' })
+            log.error('ai-generation/generate_session_name failed', error)
           })
       }, delayMs)
       return { cancel: () => clearTimeout(timeout) }
@@ -34,10 +36,7 @@ const namingService = new SessionNamingService({
   toModelMessages: (messages, model) =>
     convertToModelMessages(messages, { modelSupportVision: model.isSupportVision() }),
   reportUnexpectedError: (error) => {
-    reportError(error, {
-      domain: 'ai-generation',
-      operation: 'generate_session_name',
-    })
+    log.error('ai-generation/generate_session_name failed', error)
   },
 })
 
@@ -51,7 +50,7 @@ export async function modifyThreadName(sessionId: string, threadName: string) {
 
 export function syncSessionAutoTitle(sessionId: string) {
   return namingService.syncAutoTitle(sessionId).catch((error: unknown) => {
-    reportError(error, { domain: 'ai-generation', operation: 'generate_session_name' })
+    log.error('ai-generation/generate_session_name failed', error)
   })
 }
 

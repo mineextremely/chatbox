@@ -11,7 +11,6 @@ import { createRendererQueryLifecycle } from '@/react-bindings/renderer-query-li
 import { authInfoStore } from '@/stores/authInfoStore'
 import { getCopilotName } from '@/stores/copilotStore'
 import { initLastUsedModelStore, lastUsedModelStore } from '@/stores/lastUsedModelStore'
-import { reportError } from '@/utils/sentry'
 import {
   type CreateRendererApplicationOptions,
   createRendererApplication,
@@ -19,6 +18,7 @@ import {
 } from './createRendererApplication'
 
 const queryClient = createChatQueryClient()
+const log = getLogger('renderer-application')
 
 /**
  * The single row-backed repository of this host. Every reader or writer of a
@@ -62,7 +62,7 @@ const common: Omit<CreateRendererApplicationOptions, 'host'> = {
     // The failure must not reject bootstrap, or that dialog never renders.
     () =>
       sessionRepository.initialize().catch((error: unknown) => {
-        reportError(error, { domain: 'storage', operation: 'initialize-session-repository', priority: 'high' })
+        log.error('storage/initialize-session-repository failed', error)
       }),
     async () => void (await initLastUsedModelStore()),
   ],

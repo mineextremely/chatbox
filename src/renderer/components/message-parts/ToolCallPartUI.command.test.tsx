@@ -24,10 +24,6 @@ vi.mock('@/components/chat/ImageGenerationResultGallery', () => ({
   ImageGenerationResultGallery: () => null,
 }))
 
-vi.mock('@/components/common/ChatboxAIErrorMessage', () => ({
-  ChatboxAIErrorMessage: () => null,
-}))
-
 vi.mock('@/hooks/useBlob', () => ({ useBlob: useBlobMock }))
 
 vi.mock('@/platform', () => ({

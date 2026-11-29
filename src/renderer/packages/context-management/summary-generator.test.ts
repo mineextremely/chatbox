@@ -27,7 +27,6 @@ vi.mock('@/stores/settingsStore', () => ({
     }),
   },
 }))
-vi.mock('@/utils/sentry', () => ({ reportError: vi.fn() }))
 
 import { summarizeConversation } from '@/packages/prompts'
 import { generateSummaryWithStream } from './summary-generator'

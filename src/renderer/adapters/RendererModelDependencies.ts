@@ -1,7 +1,6 @@
 import { isDesktopLikePlatform } from '@shared/platform'
 import { createAfetch } from '@shared/request/request'
 import type { ModelDependencies, OAuthAdapter, RequestAdapter, StorageAdapter } from '@shared/types/adapters'
-import type { SentryAdapter } from '@shared/utils/sentry_adapter'
 import { getOS } from '@/packages/navigator'
 import platform from '@/platform'
 import type { PlatformType } from '@/platform/interfaces'
@@ -13,7 +12,6 @@ import { currentBlobStorage } from './CurrentBlobStorage'
 import { type ModelBlobStorage, RendererModelStorageAdapter } from './RendererModelStorageAdapter'
 import { type OAuthIpcInvoker, RendererOAuthAdapter } from './RendererOAuthAdapter'
 import { type RendererApiRequestClient, RendererRequestAdapter } from './RendererRequestAdapter'
-import { RendererSentryAdapter } from './sentry'
 
 export interface ModelDependencyPlatformInfo {
   type: PlatformType
@@ -30,7 +28,6 @@ export interface CreateModelDependenciesOptions {
   createPictureStorageKey?: (folder: string) => string
   request?: RequestAdapter
   apiRequestClient?: RendererApiRequestClient
-  sentry?: SentryAdapter
   getRemoteConfig?: ModelDependencies['getRemoteConfig']
   oauth?: OAuthAdapter
   oauthIpc?: OAuthIpcInvoker
@@ -82,7 +79,6 @@ export async function createModelDependencies(
   return {
     storage: createStorageAdapter(options),
     request: options.request ?? createRequestAdapter(platformInfo, options.apiRequestClient),
-    sentry: options.sentry ?? new RendererSentryAdapter(),
     getRemoteConfig: options.getRemoteConfig ?? settingActions.getRemoteConfig,
     oauth:
       options.oauth ??

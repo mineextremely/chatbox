@@ -3,14 +3,12 @@ import { CohereClient } from 'cohere-ai'
 import { getProviderSettings } from '../../shared/models'
 import { DashScopeRerankClient, isDashScopeHost } from './dashscope-rerank-client'
 import type { CallChatCompletionOptions, ModelInterface } from '../../shared/models/types'
-import { getChatboxAPIOrigin } from '../../shared/request/chatboxai_pool'
 import { SessionSettingsSchema } from '../../shared/types'
 import { parseKnowledgeBaseModelString } from '../../shared/utils/knowledge-base-model-parser'
 import { createModel } from '../adapters'
-import { sentry } from '../adapters/sentry'
 import { cache } from '../cache'
 import { getDefaultEmbeddingModelString, getDefaultRerankModelString } from '../rag-default-models'
-import { getSettings, store } from '../store-node'
+import { getSettings } from '../store-node'
 import { getLogger } from '../util'
 import { getDatabase } from './db'
 
@@ -48,13 +46,7 @@ function getMergedSettings(providerId: string, modelId: string) {
     if (!providerEntry) {
       const error = new Error(`provider ${providerId} not set`)
       log.error(`[MODEL] Provider not configured: ${providerId}`)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-model')
-        scope.setTag('operation', 'provider_configuration')
-        scope.setExtra('providerId', providerId)
-        scope.setExtra('modelId', modelId)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-model/provider_configuration failed', { providerId, modelId }, error)
       throw error
     }
 
@@ -76,13 +68,7 @@ function getMergedSettings(providerId: string, modelId: string) {
           : String(error)
     log.error(`[MODEL] Failed to get merged settings for ${providerId}:${modelId}`, error)
     if (!errMsg.includes('not set')) {
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-model')
-        scope.setTag('operation', 'get_merged_settings')
-        scope.setExtra('providerId', providerId)
-        scope.setExtra('modelId', modelId)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-model/get_merged_settings failed', { providerId, modelId }, error)
     }
     throw error
   }
@@ -99,12 +85,7 @@ export async function getEmbeddingProvider(kbId: number) {
         if (!rs.rows[0]) {
           const error = new Error(`Knowledge base ${kbId} not found`)
           log.error(`[MODEL] Knowledge base not found: ${kbId}`)
-          sentry.withScope((scope) => {
-            scope.setTag('component', 'knowledge-base-model')
-            scope.setTag('operation', 'get_embedding_provider')
-            scope.setExtra('kbId', kbId)
-            sentry.captureException(error)
-          })
+          log.error('knowledge-base-model/get_embedding_provider failed', { kbId }, error)
           throw error
         }
 
@@ -113,13 +94,7 @@ export async function getEmbeddingProvider(kbId: number) {
         if (!embeddingModel) {
           log.error(`kb:embedding:${kbId} embeddingModel not set`)
           const error = new Error('embeddingModel not set')
-          sentry.withScope((scope) => {
-            scope.setTag('component', 'knowledge-base-model')
-            scope.setTag('operation', 'get_embedding_provider')
-            scope.setExtra('kbId', kbId)
-            scope.setExtra('error_type', 'missing_embedding_model')
-            sentry.captureException(error)
-          })
+          log.error('knowledge-base-model/get_embedding_provider failed', { kbId, error_type: 'missing_embedding_model' }, error)
           throw error
         }
 
@@ -127,13 +102,7 @@ export async function getEmbeddingProvider(kbId: number) {
         if (!parsed) {
           const error = new Error(`Invalid embedding model format: ${embeddingModel}`)
           log.error(`[MODEL] Invalid embedding model format: ${embeddingModel}`)
-          sentry.withScope((scope) => {
-            scope.setTag('component', 'knowledge-base-model')
-            scope.setTag('operation', 'get_embedding_provider')
-            scope.setExtra('kbId', kbId)
-            scope.setExtra('embeddingModel', embeddingModel)
-            sentry.captureException(error)
-          })
+          log.error('knowledge-base-model/get_embedding_provider failed', { kbId, embeddingModel }, error)
           throw error
         }
         return createEmbeddingProviderFromModelString(embeddingModel)
@@ -149,14 +118,9 @@ export async function getEmbeddingProvider(kbId: number) {
               : String(error)
         log.error(`[MODEL] Failed to get embedding provider for kb ${kbId}:`, error)
 
-        // Only report unexpected errors to Sentry (not configuration errors)
+        // Only report unexpected errors (not configuration errors)
         if (!errMsg.includes('not set') && !errMsg.includes('not found')) {
-          sentry.withScope((scope) => {
-            scope.setTag('component', 'knowledge-base-model')
-            scope.setTag('operation', 'get_embedding_provider')
-            scope.setExtra('kbId', kbId)
-            sentry.captureException(error)
-          })
+          log.error('knowledge-base-model/get_embedding_provider failed', { kbId }, error)
         }
         throw error
       }
@@ -191,13 +155,7 @@ export async function getVisionProvider(kbId: number) {
         if (!parsed) {
           const error = new Error(`Invalid vision model format: ${visionModel}`)
           log.error(`[MODEL] Invalid vision model format: ${visionModel}`)
-          sentry.withScope((scope) => {
-            scope.setTag('component', 'knowledge-base-model')
-            scope.setTag('operation', 'get_vision_provider')
-            scope.setExtra('kbId', kbId)
-            scope.setExtra('visionModel', visionModel)
-            sentry.captureException(error)
-          })
+          log.error('knowledge-base-model/get_vision_provider failed', { kbId, visionModel }, error)
           throw error
         }
 
@@ -219,12 +177,7 @@ export async function getVisionProvider(kbId: number) {
         log.error(`[MODEL] Failed to get vision provider for kb ${kbId}:`, error)
 
         if (!errMsg.includes('not set') && !errMsg.includes('not found')) {
-          sentry.withScope((scope) => {
-            scope.setTag('component', 'knowledge-base-model')
-            scope.setTag('operation', 'get_vision_provider')
-            scope.setExtra('kbId', kbId)
-            sentry.captureException(error)
-          })
+          log.error('knowledge-base-model/get_vision_provider failed', { kbId }, error)
         }
         throw error
       }
@@ -257,26 +210,16 @@ export async function getRerankProvider(kbId: number) {
         if (!parsed) {
           const error = new Error(`Invalid rerank model format: ${rerankModel}`)
           log.error(`[MODEL] Invalid rerank model format: ${rerankModel}`)
-          sentry.withScope((scope) => {
-            scope.setTag('component', 'knowledge-base-model')
-            scope.setTag('operation', 'get_rerank_provider')
-            scope.setExtra('kbId', kbId)
-            scope.setExtra('rerankModel', rerankModel)
-            sentry.captureException(error)
-          })
+          log.error('knowledge-base-model/get_rerank_provider failed', { kbId, rerankModel }, error)
           throw error
         }
 
-        const { providerId, modelId } = parsed
-        const sessionSettings = getMergedSettings(providerId, modelId)
+        const { modelId } = parsed
+        const sessionSettings = getMergedSettings(parsed.providerId, modelId)
         const { providerSetting, formattedApiHost } = getProviderSettings(sessionSettings, getSettings())
 
-        let apiHost = formattedApiHost
-        let token = providerSetting.apiKey
-        if (providerId === 'chatbox-ai') {
-          apiHost = getChatboxAPIOrigin()
-          token = store.get('settings.licenseKey')
-        }
+        const apiHost = formattedApiHost
+        const token = providerSetting.apiKey
 
         const client = isDashScopeHost(apiHost)
           ? new DashScopeRerankClient({ apiHost, token })
@@ -298,12 +241,7 @@ export async function getRerankProvider(kbId: number) {
         log.error(`[MODEL] Failed to get rerank provider for kb ${kbId}:`, error)
 
         if (!errMsg.includes('not set') && !errMsg.includes('not found')) {
-          sentry.withScope((scope) => {
-            scope.setTag('component', 'knowledge-base-model')
-            scope.setTag('operation', 'get_rerank_provider')
-            scope.setExtra('kbId', kbId)
-            sentry.captureException(error)
-          })
+          log.error('knowledge-base-model/get_rerank_provider failed', { kbId }, error)
         }
         throw error
       }

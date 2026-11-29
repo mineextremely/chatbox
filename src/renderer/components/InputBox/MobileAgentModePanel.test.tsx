@@ -29,7 +29,6 @@ const mocks = vi.hoisted(() => ({
   listCopilotMemories: vi.fn(),
   showModal: vi.fn(),
   close: vi.fn(),
-  trackMemory: vi.fn(),
 }))
 vi.mock('@/components/mcp/MCPConnectionSummary', () => ({ MCPConnectionSummary: () => null }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
@@ -88,7 +87,6 @@ vi.mock('@/stores/agentPersonaStore', () => ({
   listCopilotMemories: mocks.listCopilotMemories,
 }))
 vi.mock('@ebay/nice-modal-react', () => ({ default: { show: mocks.showModal } }))
-vi.mock('@/analytics/agent-mode', () => ({ trackMemoryClick: mocks.trackMemory }))
 vi.mock('@/stores/toastActions', () => ({ add: vi.fn() }))
 vi.mock('@/modals/settings-navigation', () => ({ navigateToSettings: mocks.navigate }))
 

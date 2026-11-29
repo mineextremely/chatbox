@@ -13,7 +13,6 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('pele/lazy', () => ({ renderAsync: vi.fn() }))
-vi.mock('@/analytics/jk', () => ({ trackJkAutoEvent: vi.fn() }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('@/packages/navigator', () => ({ copyToClipboard: vi.fn() }))
 vi.mock('@/packages/pic_utils', () => ({

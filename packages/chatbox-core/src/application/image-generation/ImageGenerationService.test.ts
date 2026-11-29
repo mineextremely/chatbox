@@ -18,7 +18,7 @@ function deferred<T>() {
 const params: GenerateImageParams = {
   prompt: 'a blue bird',
   referenceImages: [],
-  model: { provider: 'chatbox-ai', modelId: 'gpt-image-1' },
+  model: { provider: 'openai', modelId: 'gpt-image-1' },
 }
 const done: ImageGenerationTaskResponse = {
   task_id: 'task-1',
@@ -211,7 +211,7 @@ describe('ImageGenerationService', () => {
     await expect(f.service.start(params)).rejects.toThrow('Another image')
     callback.resolve()
     const handle = await starting
-    expect(handle.monitoring).toEqual({ mode: 'polling', intervalMs: 0 })
+    expect(handle.monitoring).toEqual({ mode: 'direct' })
     await expect(handle.completion).resolves.toMatchObject({
       status: 'done',
       source,
@@ -353,7 +353,7 @@ describe('ImageGenerationService', () => {
 
   it('blocks missing references before both async and direct generation', async () => {
     const f = fixture()
-    for (const provider of ['chatbox-ai', 'openrouter']) {
+    for (const provider of ['openai', 'openrouter']) {
       const handle = await f.service.start({
         ...params,
         model: { ...params.model, provider },

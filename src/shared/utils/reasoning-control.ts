@@ -319,8 +319,7 @@ type LegacyOpenAICompatibleReasoning = NonNullable<ProviderOptions['openaiCompat
 
 /**
  * Interprets the legacy `openaiCompatible.reasoning` options (written by older
- * versions) as a DeepSeek-style thinking toggle. Shared with the ChatboxAI
- * gateway model so both read paths agree.
+ * versions) as a DeepSeek-style thinking toggle.
  */
 export function getLegacyOpenAICompatibleThinkingType(
   reasoning: LegacyOpenAICompatibleReasoning
@@ -361,11 +360,10 @@ function isOpenCodeGatewayProvider(provider: ModelProvider | undefined): boolean
 }
 
 function usesModelApiStyleForReasoning(provider: ModelProvider | undefined): boolean {
-  // ChatboxAI and the OpenCode gateways proxy many backend models, and custom providers
-  // wrap an upstream API, so we resolve the effective provider from the model's API style
+  // The OpenCode gateways proxy many backend models, and custom providers wrap an
+  // upstream API, so we resolve the effective provider from the model's API style
   // rather than the provider id itself.
   return (
-    provider === ModelProviderEnum.ChatboxAI ||
     provider === ModelProviderEnum.Custom ||
     isOpenCodeGatewayProvider(provider) ||
     isCustomProviderId(provider)
@@ -373,11 +371,11 @@ function usesModelApiStyleForReasoning(provider: ModelProvider | undefined): boo
 }
 
 function isOpenAICompatibleApiStyle(provider: ModelProvider | undefined, model: ProviderModelInfo): boolean {
-  // ChatboxAI, the OpenCode gateways, and custom providers can all expose OpenAI-compatible
+  // The OpenCode gateways and custom providers can expose OpenAI-compatible
   // endpoints; treat a missing/`openai` API style as OpenAI-compatible so model-id
-  // based detection (e.g. DeepSeek) works the same way for all three.
+  // based detection (e.g. DeepSeek) works the same way for both.
   return (
-    (provider === ModelProviderEnum.ChatboxAI || isOpenCodeGatewayProvider(provider) || isCustomProviderId(provider)) &&
+    (isOpenCodeGatewayProvider(provider) || isCustomProviderId(provider)) &&
     (!model.apiStyle || model.apiStyle === 'openai')
   )
 }
@@ -386,11 +384,10 @@ function usesOpenAICompatibleReasoningHistory(provider: ModelProvider | undefine
   if (model.apiStyle === 'openai') return true
 
   // getModel() stamps the provider type onto current models. Keep the missing-style
-  // fallback for older ChatboxAI/OpenCode/custom model records that predate that metadata.
+  // fallback for older OpenCode/custom model records that predate that metadata.
   return (
     !model.apiStyle &&
-    (provider === ModelProviderEnum.ChatboxAI ||
-      provider === ModelProviderEnum.Custom ||
+    (provider === ModelProviderEnum.Custom ||
       isOpenCodeGatewayProvider(provider) ||
       isCustomProviderId(provider))
   )
@@ -438,7 +435,7 @@ export interface ReasoningReplayPolicy {
 /**
  * How assistant reasoning history is replayed to the target route.
  *
- * Anthropic Messages routes (direct Claude, ChatboxAI/custom providers with
+ * Anthropic Messages routes (direct Claude, custom providers with
  * `apiStyle === 'anthropic'`) replay signed thinking on every assistant turn —
  * the documented pattern ("pass everything back; the API automatically
  * filters"), and signatures are valid across Claude API / Bedrock / Vertex.
@@ -601,18 +598,11 @@ export function getReasoningControlCapabilities(
   }
 
   const effectiveProvider = getEffectiveProvider(provider, model)
-  const isChatboxDeepSeek = isChatboxAIDeepSeekWithOfficialApiStyle(provider, model)
   const disabledReason = getApiStyleDisabledReason(provider, effectiveProvider, model)
   if (disabledReason) {
     return { supported: false, kind: 'toggle', disabledReason }
   }
 
-  // ChatboxAI's server-selected API style may change independently of the client.
-  // DeepSeek V4 officially supports effort controls in OpenAI Chat, Anthropic,
-  // and Responses formats; older reasoning models retain toggle controls.
-  if (isChatboxDeepSeek) {
-    return { supported: true, kind: isDeepSeekReasoningEffortModel(modelId) ? 'deepseek-effort' : 'toggle' }
-  }
   if (effectiveProvider === ModelProviderEnum.Claude && matchesAny(modelId, CLAUDE_ADAPTIVE_EFFORT_MODELS)) {
     return { supported: true, kind: 'anthropic-adaptive-effort' }
   }
@@ -681,8 +671,7 @@ function getApiStyleDisabledReason(
   if (
     isDeepSeekReasoningModel(modelId) &&
     effectiveProvider !== ModelProviderEnum.DeepSeek &&
-    !isOpenAICompatibleApiStyle(provider, model) &&
-    !isChatboxAIDeepSeekWithOfficialApiStyle(provider, model)
+    !isOpenAICompatibleApiStyle(provider, model)
   ) {
     return 'requires-deepseek-api-style'
   }
@@ -731,21 +720,6 @@ function deriveReasoningControlLevel(
   if (!capabilities.supported) return 'default'
 
   const effectiveProvider = getEffectiveProvider(provider, model)
-  if (isChatboxAIDeepSeekWithOfficialApiStyle(provider, model)) {
-    const modelId = model?.modelId || ''
-    if (model?.apiStyle === 'anthropic') {
-      return deriveDeepSeekLevel(modelId, providerOptions?.claude?.thinking?.type, providerOptions?.claude?.effort)
-    }
-    if (model?.apiStyle === 'openai-responses') {
-      return deriveDeepSeekResponsesLevel(modelId, providerOptions?.openai?.reasoningEffort)
-    }
-    return deriveDeepSeekLevel(
-      modelId,
-      providerOptions?.deepseek?.thinking?.type ??
-        getLegacyOpenAICompatibleThinkingType(providerOptions?.openaiCompatible?.reasoning),
-      providerOptions?.deepseek?.reasoningEffort
-    )
-  }
   if (model && isOpenAICompatibleApiStyle(provider, model) && isDeepSeekThinkingModel(model)) {
     return deriveDeepSeekLevel(
       model.modelId,
@@ -859,25 +833,10 @@ export function getReasoningProviderOptions(
     return stripReasoningProviderOptions(previous)
   }
 
-  // ChatboxAI can change a DeepSeek model's apiStyle in the remote catalog.
-  // Drop the old protocol namespace before writing the new one so a persisted
-  // session never carries Anthropic/OpenAI/Responses controls simultaneously.
-  const next: ProviderOptions = isChatboxAIDeepSeekWithOfficialApiStyle(provider, model)
-    ? { ...(stripReasoningProviderOptions(previous) || {}) }
-    : { ...(previous || {}) }
+  const next: ProviderOptions = { ...(previous || {}) }
 
   if (level === 'off') {
-    if (isChatboxAIDeepSeekWithOfficialApiStyle(provider, model)) {
-      if (model?.apiStyle === 'anthropic') {
-        next.claude = { thinking: { type: 'disabled' } }
-      } else if (model?.apiStyle === 'openai-responses') {
-        // @ai-sdk/openai does not recognize DeepSeek ids as reasoning models;
-        // forceReasoning makes it serialize the official `reasoning.effort` body.
-        next.openai = { reasoningEffort: 'none', forceReasoning: true }
-      } else {
-        next.deepseek = { thinking: { type: 'disabled' } }
-      }
-    } else if (effectiveProvider === ModelProviderEnum.Claude) {
+    if (effectiveProvider === ModelProviderEnum.Claude) {
       next.claude = { thinking: { type: 'disabled', budgetTokens: 0 } }
     } else if (isOpenAICompatibleApiStyle(provider, model as ProviderModelInfo) && isDeepSeekThinkingModel(model)) {
       next.deepseek = { thinking: { type: 'disabled' } }
@@ -900,16 +859,7 @@ export function getReasoningProviderOptions(
     return compactProviderOptions(next)
   }
 
-  if (isChatboxAIDeepSeekWithOfficialApiStyle(provider, model)) {
-    const effort = isDeepSeekReasoningEffortModel(model?.modelId || '') ? DEEPSEEK_EFFORT_BY_LEVEL[level] : undefined
-    if (model?.apiStyle === 'anthropic') {
-      next.claude = { thinking: { type: 'enabled' }, ...(effort ? { effort } : {}) }
-    } else if (model?.apiStyle === 'openai-responses') {
-      next.openai = { reasoningEffort: effort, forceReasoning: true }
-    } else {
-      next.deepseek = { thinking: { type: 'enabled' }, ...(effort ? { reasoningEffort: effort } : {}) }
-    }
-  } else if (effectiveProvider === ModelProviderEnum.Claude) {
+  if (effectiveProvider === ModelProviderEnum.Claude) {
     if (capabilities.kind === 'anthropic-adaptive-effort' || capabilities.kind === 'anthropic-effort') {
       next.claude = { effort: level }
     } else {
@@ -975,21 +925,6 @@ function isDeepSeekThinkingModel(model: ProviderModelInfo | null | undefined): b
   return !!model?.modelId && isDeepSeekReasoningModel(model.modelId)
 }
 
-function isChatboxAIDeepSeekWithOfficialApiStyle(
-  provider: ModelProvider | undefined,
-  model: ProviderModelInfo | null | undefined
-): boolean {
-  return (
-    provider === ModelProviderEnum.ChatboxAI &&
-    !!model &&
-    isDeepSeekReasoningModel(model.modelId) &&
-    (!model.apiStyle ||
-      model.apiStyle === 'openai' ||
-      model.apiStyle === 'anthropic' ||
-      (model.apiStyle === 'openai-responses' && isDeepSeekReasoningEffortModel(model.modelId)))
-  )
-}
-
 function deriveDeepSeekLevel(
   modelId: string,
   thinkingType: 'enabled' | 'disabled' | undefined,
@@ -998,12 +933,6 @@ function deriveDeepSeekLevel(
   if (thinkingType === 'disabled') return 'off'
   if (!isDeepSeekReasoningEffortModel(modelId)) return thinkingType === 'enabled' ? 'high' : 'default'
   if (thinkingType !== 'enabled' && !effort) return 'default'
-  return normalizeDeepSeekEffortToLevel(effort)
-}
-
-function deriveDeepSeekResponsesLevel(modelId: string, effort: string | undefined): ReasoningControlLevel {
-  if (!isDeepSeekReasoningEffortModel(modelId) || !effort) return 'default'
-  if (effort === 'none') return 'off'
   return normalizeDeepSeekEffortToLevel(effort)
 }
 

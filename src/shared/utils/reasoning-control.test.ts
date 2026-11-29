@@ -49,7 +49,7 @@ describe('reasoning-control', () => {
   it.each([
     [ModelProviderEnum.OpenAI, 'gpt-6-astra', 'openai'],
     [ModelProviderEnum.OpenAIResponses, 'gpt-6-astra', 'openai-responses'],
-    [ModelProviderEnum.ChatboxAI, 'gpt-6-astra', 'openai-responses'],
+    ['my-gateway', 'gpt-6-astra', 'openai-responses'],
     ['my-openai-proxy', 'openai/gpt-6-astra', 'openai'],
     ['github-copilot', 'gpt-6-astra', 'openai-responses'],
   ] as const)('supports Astra effort controls through %s', (provider, modelId, apiStyle) => {
@@ -121,7 +121,7 @@ describe('reasoning-control', () => {
     const openaiCapabilities = getReasoningControlCapabilities(ModelProviderEnum.OpenAI, model('gpt-5-chat-latest'))
     expect(openaiCapabilities.supported).toBe(false)
     expect(openaiCapabilities.disabledReason).toBeUndefined()
-    expect(getReasoningControlCapabilities(ModelProviderEnum.ChatboxAI, model('gpt-5-chat', 'openai')).supported).toBe(
+    expect(getReasoningControlCapabilities('my-gateway', model('gpt-5-chat', 'openai')).supported).toBe(
       false
     )
     expect(getReasoningControlCapabilities('my-openai-proxy', model('openai/gpt-5-chat', 'openai')).supported).toBe(
@@ -133,7 +133,7 @@ describe('reasoning-control', () => {
     )
     expect(getReasoningControlCapabilities(ModelProviderEnum.OpenAI, model('gpt-5.2-chat')).supported).toBe(false)
     expect(
-      getReasoningControlCapabilities(ModelProviderEnum.ChatboxAI, model('gpt-5.2-chat', 'openai')).supported
+      getReasoningControlCapabilities('my-gateway', model('gpt-5.2-chat', 'openai')).supported
     ).toBe(false)
     expect(getReasoningControlCapabilities(ModelProviderEnum.OpenRouter, model('openai/gpt-5.1-chat')).supported).toBe(
       false
@@ -236,7 +236,7 @@ describe('reasoning-control', () => {
       const levels = getReasoningControlOptions(ModelProviderEnum.Gemini, model(id)).map((o) => o.level)
       expect(levels).not.toContain('off')
     }
-    const proxied = getReasoningControlOptions(ModelProviderEnum.ChatboxAI, model('gemini-2.5-pro', 'google'))
+    const proxied = getReasoningControlOptions('my-gateway', model('gemini-2.5-pro', 'google'))
     expect(proxied.map((o) => o.level)).not.toContain('off')
   })
 
@@ -264,7 +264,7 @@ describe('reasoning-control', () => {
       })
     ).toBe('off')
     expect(
-      getReasoningControlLevel(ModelProviderEnum.ChatboxAI, model('deepseek-v4-pro', 'openai'), {
+      getReasoningControlLevel('my-gateway', model('deepseek-v4-pro', 'openai'), {
         openaiCompatible: { reasoning: { enabled: false } },
       })
     ).toBe('off')
@@ -324,8 +324,8 @@ describe('reasoning-control', () => {
       'medium',
       'high',
     ])
-    // ChatboxAI / custom providers route o-series by API style.
-    expect(getReasoningControlCapabilities(ModelProviderEnum.ChatboxAI, model('o3', 'openai')).kind).toBe(
+    // Custom providers route o-series by API style.
+    expect(getReasoningControlCapabilities('my-gateway', model('o3', 'openai')).kind).toBe(
       'openai-effort'
     )
     expect(getReasoningControlCapabilities('my-openai-proxy', model('o3', 'openai-responses')).supported).toBe(true)
@@ -418,7 +418,7 @@ describe('reasoning-control', () => {
     expect(getReasoningControlLevel(ModelProviderEnum.OpenRouter, model('deepseek/deepseek-v4-pro'), undefined)).toBe(
       'default'
     )
-    expect(getReasoningControlLevel(ModelProviderEnum.ChatboxAI, model('deepseek-v4-pro', 'openai'), undefined)).toBe(
+    expect(getReasoningControlLevel('my-gateway', model('deepseek-v4-pro', 'openai'), undefined)).toBe(
       'default'
     )
 
@@ -449,10 +449,10 @@ describe('reasoning-control', () => {
   })
 
   it.each([
-    [ModelProviderEnum.ChatboxAI, 'gemini-3.7-flash'],
-    [ModelProviderEnum.ChatboxAI, 'gemini-3.8-flash'],
-    [ModelProviderEnum.ChatboxAI, 'gemini-3.9-flash'],
-    [ModelProviderEnum.ChatboxAI, 'gemini-3.9-flash-lite'],
+    ['my-gateway', 'gemini-3.7-flash'],
+    ['my-gateway', 'gemini-3.8-flash'],
+    ['my-gateway', 'gemini-3.9-flash'],
+    ['my-gateway', 'gemini-3.9-flash-lite'],
     [ModelProviderEnum.Gemini, 'gemini-3.7-flash'],
     [ModelProviderEnum.Gemini, 'gemini-3.8-flash'],
     [ModelProviderEnum.Gemini, 'gemini-3.9-flash'],
@@ -497,7 +497,7 @@ describe('reasoning-control', () => {
         openrouter: { reasoning: { enabled: false, exclude: true } },
       }
     )
-    expect(getReasoningProviderOptions(ModelProviderEnum.ChatboxAI, model('deepseek-v4-pro', 'openai'), 'off')).toEqual(
+    expect(getReasoningProviderOptions('my-gateway', model('deepseek-v4-pro', 'openai'), 'off')).toEqual(
       {
         deepseek: { thinking: { type: 'disabled' } },
       }
@@ -541,104 +541,19 @@ describe('reasoning-control', () => {
     })
   })
 
-  it.each([
-    {
-      apiStyle: 'openai' as const,
-      low: { deepseek: { thinking: { type: 'enabled' as const }, reasoningEffort: 'low' as const } },
-      medium: { deepseek: { thinking: { type: 'enabled' as const }, reasoningEffort: 'high' as const } },
-      high: { deepseek: { thinking: { type: 'enabled' as const }, reasoningEffort: 'max' as const } },
-      off: { deepseek: { thinking: { type: 'disabled' as const } } },
-    },
-    {
-      apiStyle: 'anthropic' as const,
-      low: { claude: { thinking: { type: 'enabled' as const }, effort: 'low' as const } },
-      medium: { claude: { thinking: { type: 'enabled' as const }, effort: 'high' as const } },
-      high: { claude: { thinking: { type: 'enabled' as const }, effort: 'max' as const } },
-      off: { claude: { thinking: { type: 'disabled' as const } } },
-    },
-    {
-      apiStyle: 'openai-responses' as const,
-      low: { openai: { reasoningEffort: 'low' as const, forceReasoning: true } },
-      medium: { openai: { reasoningEffort: 'high' as const, forceReasoning: true } },
-      high: { openai: { reasoningEffort: 'max' as const, forceReasoning: true } },
-      off: { openai: { reasoningEffort: 'none' as const, forceReasoning: true } },
-    },
-  ])('supports ChatboxAI DeepSeek effort through $apiStyle API style', ({ apiStyle, low, medium, high, off }) => {
-    for (const modelId of ['deepseek-v4-pro', 'deepseek-flash']) {
-      const modelInfo: ProviderModelInfo = {
-        modelId,
-        apiStyle,
-        capabilities: ['tool_use'],
-      }
-
-      expect(getReasoningControlCapabilities(ModelProviderEnum.ChatboxAI, modelInfo)).toEqual({
-        supported: true,
-        kind: 'deepseek-effort',
-      })
-      expect(getReasoningControlOptions(ModelProviderEnum.ChatboxAI, modelInfo).map((option) => option.level)).toEqual([
-        'default',
-        'off',
-        'low',
-        'medium',
-        'high',
-      ])
-      expect(getReasoningProviderOptions(ModelProviderEnum.ChatboxAI, modelInfo, 'low')).toEqual(low)
-      expect(getReasoningProviderOptions(ModelProviderEnum.ChatboxAI, modelInfo, 'medium')).toEqual(medium)
-      expect(getReasoningProviderOptions(ModelProviderEnum.ChatboxAI, modelInfo, 'high')).toEqual(high)
-      expect(getReasoningProviderOptions(ModelProviderEnum.ChatboxAI, modelInfo, 'off')).toEqual(off)
-      expect(getReasoningControlLevel(ModelProviderEnum.ChatboxAI, modelInfo, low)).toBe('low')
-      expect(getReasoningControlLevel(ModelProviderEnum.ChatboxAI, modelInfo, medium)).toBe('medium')
-      expect(getReasoningControlLevel(ModelProviderEnum.ChatboxAI, modelInfo, high)).toBe('high')
-      expect(getReasoningControlLevel(ModelProviderEnum.ChatboxAI, modelInfo, off)).toBe('off')
-    }
-  })
-
   it('reads missing or invalid V4 effort as default instead of inventing a level', () => {
     const v4 = model('deepseek-v4-pro', 'openai')
 
     expect(
-      getReasoningControlLevel(ModelProviderEnum.ChatboxAI, v4, {
+      getReasoningControlLevel('my-gateway', v4, {
         deepseek: { thinking: { type: 'enabled' } },
       })
     ).toBe('default')
     expect(
-      getReasoningControlLevel(ModelProviderEnum.ChatboxAI, v4, {
+      getReasoningControlLevel('my-gateway', v4, {
         deepseek: { thinking: { type: 'enabled' }, reasoningEffort: 'medium' },
       })
     ).toBe('default')
-  })
-
-  it('keeps older DeepSeek models on toggle controls without sending V4 effort', () => {
-    const reasoner = model('deepseek-reasoner', 'anthropic')
-
-    expect(getReasoningControlCapabilities(ModelProviderEnum.ChatboxAI, reasoner)).toEqual({
-      supported: true,
-      kind: 'toggle',
-    })
-    expect(getReasoningProviderOptions(ModelProviderEnum.ChatboxAI, reasoner, 'high')).toEqual({
-      claude: { thinking: { type: 'enabled' } },
-    })
-  })
-
-  it('replaces stale ChatboxAI DeepSeek options when the server changes API style', () => {
-    const anthropicModel = model('deepseek-v4-pro', 'anthropic')
-    const responsesModel = model('deepseek-v4-pro', 'openai-responses')
-    const anthropicOptions = getReasoningProviderOptions(ModelProviderEnum.ChatboxAI, anthropicModel, 'low', {
-      deepseek: { thinking: { type: 'enabled' }, reasoningEffort: 'max' },
-    })
-    const responsesOptions = getReasoningProviderOptions(
-      ModelProviderEnum.ChatboxAI,
-      responsesModel,
-      'high',
-      anthropicOptions
-    )
-
-    expect(anthropicOptions).toEqual({
-      claude: { thinking: { type: 'enabled' }, effort: 'low' },
-    })
-    expect(responsesOptions).toEqual({
-      openai: { reasoningEffort: 'max', forceReasoning: true },
-    })
   })
 
   it('does not use unreliable capabilities to enable unknown DeepSeek model ids', () => {
@@ -688,46 +603,30 @@ describe('reasoning-control', () => {
     expect(gpt5Off?.openai?.forceReasoning).toBe(true)
   })
 
-  it('uses ChatboxAI apiStyle to select the backend mapping', () => {
-    const anthropicOptions = getReasoningProviderOptions(
-      ModelProviderEnum.ChatboxAI,
-      model('claude-sonnet-4-5', 'anthropic'),
-      'low'
-    )
-    const googleOptions = getReasoningProviderOptions(
-      ModelProviderEnum.ChatboxAI,
-      model('gemini-2.5-pro', 'google'),
-      'medium'
-    )
-
-    expect(anthropicOptions?.claude?.thinking?.budgetTokens).toBe(1024)
-    expect(googleOptions?.google?.thinkingConfig?.thinkingBudget).toBe(8192)
-  })
-
   it('disables thinking controls when the model id does not match the provider API style', () => {
     const thirdPartyAnthropic = getReasoningControlCapabilities(
       ModelProviderEnum.Custom,
       model('claude-sonnet-4-6', 'anthropic')
     )
-    const chatboxClaudeAsOpenAI = getReasoningControlCapabilities(
-      ModelProviderEnum.ChatboxAI,
+    const gatewayClaudeAsOpenAI = getReasoningControlCapabilities(
+      'my-gateway',
       model('claude-sonnet-4-5', 'openai')
     )
-    const chatboxGeminiAsAnthropic = getReasoningControlCapabilities(
-      ModelProviderEnum.ChatboxAI,
+    const gatewayGeminiAsAnthropic = getReasoningControlCapabilities(
+      'my-gateway',
       model('gemini-2.5-flash', 'anthropic')
     )
-    const chatboxDeepSeekAsOpenAI = getReasoningControlCapabilities(
-      ModelProviderEnum.ChatboxAI,
+    const gatewayDeepSeekAsOpenAI = getReasoningControlCapabilities(
+      'my-gateway',
       model('deepseek-v4-pro', 'openai')
     )
 
     expect(thirdPartyAnthropic.supported).toBe(true)
-    expect(chatboxClaudeAsOpenAI.supported).toBe(false)
-    expect(chatboxClaudeAsOpenAI.disabledReason).toBe('requires-anthropic-api-style')
-    expect(chatboxGeminiAsAnthropic.supported).toBe(false)
-    expect(chatboxGeminiAsAnthropic.disabledReason).toBe('requires-google-api-style')
-    expect(chatboxDeepSeekAsOpenAI.supported).toBe(true)
+    expect(gatewayClaudeAsOpenAI.supported).toBe(false)
+    expect(gatewayClaudeAsOpenAI.disabledReason).toBe('requires-anthropic-api-style')
+    expect(gatewayGeminiAsAnthropic.supported).toBe(false)
+    expect(gatewayGeminiAsAnthropic.disabledReason).toBe('requires-google-api-style')
+    expect(gatewayDeepSeekAsOpenAI.supported).toBe(true)
   })
 
   it('judges custom providers (arbitrary ids) by API style + model id', () => {
@@ -749,7 +648,7 @@ describe('reasoning-control', () => {
     expect(customOpenAIDeepSeek.kind).toBe('toggle')
     // A non-reasoning model on a custom provider stays unsupported (no stale params sent).
     expect(customOpenAIPlainChat.supported).toBe(false)
-    // Claude model id behind an OpenAI-style custom endpoint is flagged, like ChatboxAI.
+    // Claude model id behind an OpenAI-style custom endpoint is still flagged.
     expect(customAnthropicMismatch.supported).toBe(false)
     expect(customAnthropicMismatch.disabledReason).toBe('requires-anthropic-api-style')
   })
@@ -958,20 +857,20 @@ describe('reasoning-control', () => {
     it('scopes options to the provider+model they were written for', () => {
       const written = setReasoningProviderOptionsForModel(
         undefined,
-        ModelProviderEnum.ChatboxAI,
+        'my-gateway',
         'deepseek-v4-pro',
         deepseekOptions
       )
 
       // The legacy shared field is cleared; the map is the single source of truth.
       expect(written.providerOptions).toBeUndefined()
-      expect(written.providerOptionsByModel).toEqual({ 'chatbox-ai:deepseek-v4-pro': deepseekOptions })
-      expect(resolveReasoningProviderOptions(written, ModelProviderEnum.ChatboxAI, 'deepseek-v4-pro')).toEqual(
+      expect(written.providerOptionsByModel).toEqual({ 'my-gateway:deepseek-v4-pro': deepseekOptions })
+      expect(resolveReasoningProviderOptions(written, 'my-gateway', 'deepseek-v4-pro')).toEqual(
         deepseekOptions
       )
       // A switched model must not inherit another model's parameters.
       expect(
-        resolveReasoningProviderOptions(written, ModelProviderEnum.ChatboxAI, 'claude-sonnet-4-20250514')
+        resolveReasoningProviderOptions(written, 'my-gateway', 'claude-sonnet-4-20250514')
       ).toBeUndefined()
       expect(resolveReasoningProviderOptions(written, ModelProviderEnum.OpenAI, 'gpt-5.5')).toBeUndefined()
     })
@@ -979,31 +878,31 @@ describe('reasoning-control', () => {
     it('keeps entries of other models and removes an entry on the default level', () => {
       const first = setReasoningProviderOptionsForModel(
         undefined,
-        ModelProviderEnum.ChatboxAI,
+        'my-gateway',
         'deepseek-v4-pro',
         deepseekOptions
       )
       const second = setReasoningProviderOptionsForModel(
         first,
-        ModelProviderEnum.ChatboxAI,
+        'my-gateway',
         'claude-sonnet-4-20250514',
         claudeOptions
       )
 
       expect(second.providerOptionsByModel).toEqual({
-        'chatbox-ai:deepseek-v4-pro': deepseekOptions,
-        'chatbox-ai:claude-sonnet-4-20250514': claudeOptions,
+        'my-gateway:deepseek-v4-pro': deepseekOptions,
+        'my-gateway:claude-sonnet-4-20250514': claudeOptions,
       })
 
       const cleared = setReasoningProviderOptionsForModel(
         second,
-        ModelProviderEnum.ChatboxAI,
+        'my-gateway',
         'deepseek-v4-pro',
         undefined
       )
       expect(cleared.providerOptions).toBeUndefined()
-      expect(cleared.providerOptionsByModel).toEqual({ 'chatbox-ai:claude-sonnet-4-20250514': claudeOptions })
-      expect(resolveReasoningProviderOptions(cleared, ModelProviderEnum.ChatboxAI, 'deepseek-v4-pro')).toBeUndefined()
+      expect(cleared.providerOptionsByModel).toEqual({ 'my-gateway:claude-sonnet-4-20250514': claudeOptions })
+      expect(resolveReasoningProviderOptions(cleared, 'my-gateway', 'deepseek-v4-pro')).toBeUndefined()
     })
 
     it('never reads the legacy shared field', () => {
@@ -1099,7 +998,7 @@ describe('reasoning-control', () => {
     })
 
     it('replays encrypted reasoning items on OpenAI Responses routes', () => {
-      // Chatbox forces store=false on this route, so the encrypted reasoning item
+      // This route forces store=false, so the encrypted reasoning item
       // is the only way to keep the model's reasoning across turns.
       expect(
         resolveReasoningReplayPolicy(ModelProviderEnum.OpenAIResponses, model('gpt-5.1', 'openai-responses'))
@@ -1108,10 +1007,10 @@ describe('reasoning-control', () => {
         signedReasoningOnly: true,
         replayNamespaces: ['openai'],
       })
-      // ChatboxAI and custom providers can route Responses models over the same
-      // stateless wire protocol.
+      // Custom providers can route Responses models over the same stateless wire
+      // protocol.
       expect(
-        resolveReasoningReplayPolicy(ModelProviderEnum.ChatboxAI, model('gpt-6-astra', 'openai-responses'))
+        resolveReasoningReplayPolicy('my-gateway', model('gpt-6-astra', 'openai-responses'))
       ).toEqual({
         preserveReasoning: 'all-turns',
         signedReasoningOnly: true,
@@ -1131,8 +1030,8 @@ describe('reasoning-control', () => {
         signedReasoningOnly: true,
         replayNamespaces: ['google'],
       })
-      // ChatboxAI and custom providers route Gemini models over the same wire protocol.
-      expect(resolveReasoningReplayPolicy(ModelProviderEnum.ChatboxAI, model('gemini-3.1-pro', 'google'))).toEqual({
+      // Custom providers route Gemini models over the same wire protocol.
+      expect(resolveReasoningReplayPolicy('my-gateway', model('gemini-3.1-pro', 'google'))).toEqual({
         preserveReasoning: 'all-turns',
         signedReasoningOnly: true,
         replayNamespaces: ['google'],

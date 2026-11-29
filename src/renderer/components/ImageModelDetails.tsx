@@ -15,7 +15,6 @@ export function getImageModelDetail(group: ImageModelGroup, model: ImageModelOpt
     modelId: model.modelId,
     name: model.displayName,
     description: model.description?.trim() || undefined,
-    pointsPerImage: model.pointsPerImage,
     type: 'image',
   }
 }

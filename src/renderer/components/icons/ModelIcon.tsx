@@ -44,12 +44,6 @@ export function ModelIcon({ modelId, providerId, size = 16, className }: ModelIc
     )
   }
 
-  // Chatbox AI's own models use the monochrome brand icon rather than the
-  // orange provider image used in settings and other provider-level surfaces.
-  if (providerId === ModelProviderEnum.ChatboxAI && modelId.startsWith('chatboxai-')) {
-    return <ProviderIcon provider={providerId} size={size} className={className} />
-  }
-
   // Fallback to bundled provider PNG resources if no model-specific icon.
   const providerIconSrc = providerId ? getProviderIconSrc(providerId) : undefined
   if (providerIconSrc) {

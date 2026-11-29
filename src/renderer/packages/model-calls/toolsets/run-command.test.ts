@@ -8,20 +8,15 @@ const {
   resolveCommandRetryMock,
   resolveUserExecCwdMock,
   sandboxKillMock,
-  trackFullAccessBypassMock,
   userExecMock,
 } = vi.hoisted(() => ({
   cancelUserExecMock: vi.fn(),
   resolveCommandRetryMock: vi.fn(),
   resolveUserExecCwdMock: vi.fn(),
   sandboxKillMock: vi.fn(),
-  trackFullAccessBypassMock: vi.fn(),
   userExecMock: vi.fn(),
 }))
 
-vi.mock('@/analytics/agent-mode', () => ({
-  trackAgentModeFullAccessBypass: trackFullAccessBypassMock,
-}))
 
 vi.mock('@/platform', () => ({
   default: { sandboxKill: sandboxKillMock },
@@ -496,7 +491,6 @@ describe('run_command', () => {
       success: false,
       outputFile: '/tmp/.chatbox-command-output-tool-large.txt',
     })
-    expect(trackFullAccessBypassMock).toHaveBeenCalledWith({ tool: 'run_command' })
     expect(provider.copyFileIn).not.toHaveBeenCalled()
     await expect(toModelOutput(tool, result)).resolves.toEqual({
       type: 'text',

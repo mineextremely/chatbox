@@ -16,15 +16,9 @@ const mocks = vi.hoisted(() => ({
   bridge: {},
   setCurrentRecordId: vi.fn(),
   setCurrentGeneratingId: vi.fn(),
-  submit: vi.fn(),
-  authorize: vi.fn(),
-  refreshLicense: vi.fn(),
-  licenseKey: 'license',
-  poll: vi.fn(),
   getModel: vi.fn(),
   getImage: vi.fn(),
   capabilities: vi.fn(),
-  track: vi.fn(),
   storage: {},
   blobs: {},
   config: { uuid: 'config' },
@@ -44,12 +38,7 @@ vi.mock('@shared/providers', () => ({ getModel: mocks.getModel }))
 vi.mock('@/adapters', () => ({ createModelDependencies: async () => ({ storage: { getImage: mocks.getImage } }) }))
 vi.mock('@/adapters/CurrentBlobStorage', () => ({ currentBlobStorage: mocks.blobs }))
 vi.mock('@/packages/image-model-catalog', () => ({ getImageModelCapabilities: mocks.capabilities }))
-vi.mock('@/packages/image-points-billing', () => ({
-  authorizeImagePoints: mocks.authorize,
-  refreshImageLicense: mocks.refreshLicense,
-}))
 vi.mock('@/i18n', () => ({ default: { t: (key: string) => key } }))
-vi.mock('@/packages/remote', () => ({ submitImageGeneration: mocks.submit, pollImageTask: mocks.poll }))
 vi.mock('@/platform', () => ({
   default: { getConfig: async () => mocks.config, getImageGenerationStorage: () => mocks.storage },
 }))
@@ -65,13 +54,8 @@ vi.mock('./imageGenerationStore', () => ({
 }))
 vi.mock('./queryClient', () => ({ queryClient: {} }))
 vi.mock('./settingsStore', () => ({
-  settingsStore: { getState: () => ({ licenseKey: mocks.licenseKey, getSettings: () => mocks.settings }) },
+  settingsStore: { getState: () => ({ getSettings: () => mocks.settings }) },
 }))
-vi.mock('@/analytics/plausible', () => ({
-  normalizePlausibleProvider: (provider: string) => provider,
-  normalizePlausibleModel: (_provider: string, model: string) => model,
-}))
-vi.mock('@/utils/track', () => ({ trackEvent: mocks.track }))
 vi.mock('@/lib/utils', () => ({ getLogger: () => ({ error: vi.fn() }) }))
 
 import {
@@ -87,14 +71,11 @@ import {
   startImageGeneration,
 } from './imageGenerationActions'
 
-const params = { prompt: 'bird', referenceImages: [], model: { provider: 'chatbox-ai', modelId: 'gpt-image-1' } }
+const params = { prompt: 'bird', referenceImages: [], model: { provider: 'openai', modelId: 'gpt-image-1' } }
 
 describe('renderer image-generation facade', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.licenseKey = 'license'
-    mocks.authorize.mockResolvedValue(undefined)
-    mocks.refreshLicense.mockResolvedValue(undefined)
     mocks.service.getSnapshot.mockReturnValue({ currentGeneratingId: null, phase: 'idle' })
     mocks.service.start.mockResolvedValue({ recordId: 'record', startedAt: 123, completion: Promise.resolve(null) })
   })
@@ -133,27 +114,6 @@ describe('renderer image-generation facade', () => {
     expect(isGenerating()).toBe(true)
   })
 
-  it('adapts shared requests to current host credentials and forwards the poll signal', async () => {
-    getImageGenerationService()
-    const request = {
-      model: 'image',
-      prompt: 'bird',
-      response_format: 'b64_json' as const,
-      style: 'vivid' as const,
-      quantity: 1,
-    }
-    const signal = new AbortController().signal
-    await mocks.options?.authorizeRequest?.(params, signal, true)
-    expect(mocks.authorize).toHaveBeenCalledWith(params, signal, true)
-    await mocks.options?.asyncClient.submit(request)
-    await mocks.options?.asyncClient.poll('task', signal)
-    expect(mocks.submit).toHaveBeenCalledWith(request, 'license')
-    expect(mocks.poll).toHaveBeenCalledWith('task', 'license', signal)
-    mocks.licenseKey = 'another-license'
-    expect(() => mocks.options?.asyncClient.submit(request)).toThrow('The active license changed')
-    expect(mocks.submit).toHaveBeenCalledOnce()
-  })
-
   it('uses the renderer model factory, storage resolver and current catalog validation', async () => {
     getImageGenerationService()
     await mocks.options?.createModel(params.model)
@@ -168,10 +128,5 @@ describe('renderer image-generation facade', () => {
     const signal = new AbortController().signal
     await mocks.options?.validateRequest?.(params, signal)
     expect(mocks.capabilities).toHaveBeenCalledWith(params.model, mocks.settings, signal)
-    mocks.options?.onGenerate?.(params, 'direct')
-    expect(mocks.track).toHaveBeenCalledWith(
-      'generate_image',
-      expect.objectContaining({ path: 'direct', num_images: 1 })
-    )
   })
 })

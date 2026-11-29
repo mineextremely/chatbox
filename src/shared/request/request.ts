@@ -1,7 +1,5 @@
-import { ApiError, BaseError, ChatboxAIAPIError, MESSAGE_ERROR_CODES, NetworkError } from '../models/errors'
+import { ApiError, BaseError, NetworkError } from '../models/errors'
 import type { AbortSignalLike } from '../types/adapters'
-import { parseJsonOrEmpty } from '../utils/json_utils'
-import { isChatboxAPI, reportChatboxAPINetworkError } from './chatboxai_pool'
 
 interface PlatformInfo {
   type: string
@@ -30,7 +28,7 @@ function toError(e: unknown): Error {
  */
 function isAbortError(e: unknown, signal?: AbortSignalLike | null): boolean {
   if (signal?.aborted) return true
-  return getStringProperty(e, 'name') === 'AbortError'
+  return typeof e === 'object' && e !== null && (e as { name?: unknown }).name === 'AbortError'
 }
 
 /**
@@ -40,36 +38,6 @@ function isAbortError(e: unknown, signal?: AbortSignalLike | null): boolean {
 function isHtmlResponse(text: string): boolean {
   const trimmed = text.trimStart().toLowerCase()
   return trimmed.startsWith('<!doctype') || trimmed.startsWith('<html')
-}
-
-function getRecord(value: unknown): Record<string, unknown> | undefined {
-  if (!value || typeof value !== 'object') {
-    return undefined
-  }
-  return value as Record<string, unknown>
-}
-
-function getStringProperty(value: unknown, key: string): string | undefined {
-  const property = getRecord(value)?.[key]
-  return typeof property === 'string' && property.length > 0 ? property : undefined
-}
-
-function getChatboxErrorPayload(response: string): Record<string, unknown> | undefined {
-  const parsed: unknown = parseJsonOrEmpty(response)
-  return getRecord(getRecord(parsed)?.error)
-}
-
-function getChatboxErrorCode(response: string): string | undefined {
-  return getStringProperty(getChatboxErrorPayload(response), 'code')
-}
-
-function isAccountUnavailableError(error: BaseError): boolean {
-  const response = error instanceof ApiError ? error.responseBody : error.message
-  return response ? getChatboxErrorCode(response) === 'account_unavailable' : false
-}
-
-function getChatboxRequestId(response: string, headers?: Headers): string | undefined {
-  return headers?.get('x-request-id') || getStringProperty(getChatboxErrorPayload(response), 'request_id')
 }
 
 const httpStatusMessages: Record<number, string> = {
@@ -105,25 +73,12 @@ export function createAfetch(
     init?: RequestInit,
     options: {
       retry?: number
-      parseChatboxRemoteError?: boolean
     } = {}
   ) {
     let requestError: BaseError | null = null
     const retry = options.retry || 0
     for (let i = 0; i < retry + 1; i++) {
       try {
-        if (isChatboxAPI(url)) {
-          init = {
-            ...init,
-            headers: {
-              ...init?.headers,
-              'CHATBOX-PLATFORM': platformInfo.platform,
-              'CHATBOX-PLATFORM-TYPE': platformInfo.type,
-              'CHATBOX-OS': platformInfo.os,
-              'CHATBOX-VERSION': platformInfo.version,
-            },
-          }
-        }
         const res = await fetchImplementation(url, init)
         // 状态码不在 200～299 之间，一般是接口报错了，这里也需要抛错后重试
         if (!res.ok) {
@@ -131,14 +86,7 @@ export function createAfetch(
             console.error('[afetch] Failed to read error response body:', e)
             return ''
           })
-          const requestId = getChatboxRequestId(response, res.headers)
-          if (options.parseChatboxRemoteError) {
-            const backendErrorCode = getChatboxErrorCode(response)
-            const chatboxAIError = ChatboxAIAPIError.fromCodeName(response, backendErrorCode || '', requestId)
-            if (chatboxAIError) {
-              throw chatboxAIError
-            }
-          }
+          const requestId = res.headers.get('x-request-id') ?? undefined
           throw new ApiError(
             `Status Code ${res.status}, ${sanitizeResponseBody(res.status, response)}`,
             response || undefined,
@@ -158,13 +106,6 @@ export function createAfetch(
           const err = toError(e)
           const origin = getRequestOrigin(url)
           requestError = new NetworkError(err.message, origin)
-          if (isChatboxAPI(url)) reportChatboxAPINetworkError()
-        }
-        if (
-          isAccountUnavailableError(requestError) ||
-          requestError.code === MESSAGE_ERROR_CODES.IMAGE_POINTS_INSUFFICIENT
-        ) {
-          throw requestError
         }
         await new Promise((resolve) => setTimeout(resolve, 500))
       }
@@ -254,7 +195,6 @@ export function createAuthenticatedAfetch(config: AuthenticatedAfetchConfig) {
     init?: RequestInit,
     options: {
       retry?: number
-      parseChatboxRemoteError?: boolean
     } = {}
   ) {
     // 获取当前 tokens
@@ -267,13 +207,6 @@ export function createAuthenticatedAfetch(config: AuthenticatedAfetchConfig) {
     function buildHeaders(accessToken: string) {
       const authHeaders: Record<string, string> = {
         'x-chatbox-access-token': accessToken,
-      }
-
-      if (isChatboxAPI(url)) {
-        authHeaders['CHATBOX-PLATFORM'] = platformInfo.platform
-        authHeaders['CHATBOX-PLATFORM-TYPE'] = platformInfo.type
-        authHeaders['CHATBOX-OS'] = platformInfo.os
-        authHeaders['CHATBOX-VERSION'] = platformInfo.version
       }
 
       return {
@@ -340,14 +273,7 @@ export function createAuthenticatedAfetch(config: AuthenticatedAfetchConfig) {
               console.error('[authenticatedAfetch] Failed to read retry error response body:', e)
               return ''
             })
-            const requestId = getChatboxRequestId(response, retryRes.headers)
-            if (options.parseChatboxRemoteError) {
-              const backendErrorCode = getChatboxErrorCode(response)
-              const chatboxAIError = ChatboxAIAPIError.fromCodeName(response, backendErrorCode || '', requestId)
-              if (chatboxAIError) {
-                throw chatboxAIError
-              }
-            }
+            const requestId = retryRes.headers.get('x-request-id') ?? undefined
             throw new ApiError(
               `Status Code ${retryRes.status}, ${sanitizeResponseBody(retryRes.status, response)}`,
               response || undefined,
@@ -366,14 +292,7 @@ export function createAuthenticatedAfetch(config: AuthenticatedAfetchConfig) {
             console.error('[authenticatedAfetch] Failed to read error response body:', e)
             return ''
           })
-          const requestId = getChatboxRequestId(response, res.headers)
-          if (options.parseChatboxRemoteError) {
-            const backendErrorCode = getChatboxErrorCode(response)
-            const chatboxAIError = ChatboxAIAPIError.fromCodeName(response, backendErrorCode || '', requestId)
-            if (chatboxAIError) {
-              throw chatboxAIError
-            }
-          }
+          const requestId = res.headers.get('x-request-id') ?? undefined
           throw new ApiError(
             `Status Code ${res.status}, ${sanitizeResponseBody(res.status, response)}`,
             response || undefined,
@@ -394,13 +313,6 @@ export function createAuthenticatedAfetch(config: AuthenticatedAfetchConfig) {
           const err = toError(e)
           const origin = getRequestOrigin(url)
           requestError = new NetworkError(err.message, origin)
-          if (isChatboxAPI(url)) reportChatboxAPINetworkError()
-        }
-        if (
-          isAccountUnavailableError(requestError) ||
-          requestError.code === MESSAGE_ERROR_CODES.IMAGE_POINTS_INSUFFICIENT
-        ) {
-          throw requestError
         }
         await new Promise((resolve) => setTimeout(resolve, 500))
       }

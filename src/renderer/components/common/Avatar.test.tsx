@@ -58,12 +58,6 @@ describe('AssistantAvatar', () => {
     expect(renderAvatar({ aiProvider: 'claude' }).querySelector('span[style*="box-shadow"]')).toBeNull()
   })
 
-  it('uses the Chatbox AI logo', () => {
-    expect(renderAvatar({ aiProvider: 'chatbox-ai' }).querySelector('img')?.getAttribute('src')).toBe(
-      '/icons/chatbox-ai.png'
-    )
-  })
-
   it('keeps the default avatar without a known provider icon', () => {
     settings.customProviders = [{ id: 'custom-without-icon' }]
     for (const aiProvider of [undefined, 'custom-without-icon', 'local']) {

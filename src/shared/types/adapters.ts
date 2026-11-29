@@ -1,4 +1,3 @@
-import type { SentryAdapter } from '../utils/sentry_adapter'
 import type { OAuthCredentials } from '../oauth/types'
 
 /** Minimal cross-host shape used when a signal is only forwarded or inspected. */
@@ -31,7 +30,7 @@ export interface RequestAdapter {
   fetchWithOptions(
     url: string,
     init?: RequestInit,
-    options?: { retry?: number; parseChatboxRemoteError?: boolean }
+    options?: { retry?: number }
   ): Promise<Response>
   apiRequest(options: ApiRequestOptions): Promise<Response>
 }
@@ -39,7 +38,6 @@ export interface RequestAdapter {
 export interface ModelDependencies {
   request: RequestAdapter
   storage: StorageAdapter
-  sentry: SentryAdapter
   getRemoteConfig(): any
   oauth?: OAuthAdapter
   /** Current platform type, used for OAuth auth resolution */

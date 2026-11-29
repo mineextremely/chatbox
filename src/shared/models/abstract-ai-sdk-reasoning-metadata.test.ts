@@ -5,7 +5,6 @@ import { convertArrayToReadableStream, MockLanguageModelV4 } from 'ai/test'
 import { describe, expect, it, vi } from 'vitest'
 import type { MessageContentParts } from '../types'
 import type { ModelDependencies } from '../types/adapters'
-import type { SentryScope } from '../utils/sentry_adapter'
 import AbstractAISDKModel from './abstract-ai-sdk'
 import type { CallChatCompletionOptions } from './types'
 
@@ -23,15 +22,6 @@ function createDependencies(): ModelDependencies {
     storage: {
       saveImage: vi.fn(),
       getImage: vi.fn(),
-    },
-    sentry: {
-      captureException: vi.fn(),
-      withScope: vi.fn((callback: (scope: SentryScope) => void) =>
-        callback({
-          setTag: vi.fn(),
-          setExtra: vi.fn(),
-        })
-      ),
     },
     getRemoteConfig: vi.fn(() => ({})),
   } as unknown as ModelDependencies

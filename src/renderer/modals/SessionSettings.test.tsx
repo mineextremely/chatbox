@@ -46,7 +46,6 @@ vi.mock('@/components/common/AdaptiveModal', () => {
   return { AdaptiveModal }
 })
 vi.mock('@/hooks/useScreenChange', () => ({ useIsSmallScreen: () => false }))
-vi.mock('@/packages/event', () => ({ trackingEvent: vi.fn() }))
 vi.mock('@/stores/session/agent-mode', () => ({ getSessionAgentModeEntry: () => ({ value: 'off' }) }))
 vi.mock('@/components/session/SessionSettingsContent', () => ({
   SessionSettingsContent: ({ onEdit }: { onEdit: (edit: SessionEdit) => void }) => (

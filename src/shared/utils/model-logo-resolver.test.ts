@@ -4,7 +4,7 @@ import { hasDistinctModelAndProviderLogos } from './model-logo-resolver'
 describe('hasDistinctModelAndProviderLogos', () => {
   it.each([
     ['gpt-4o', 'openrouter'],
-    ['claude-sonnet-4', 'chatbox-ai'],
+    ['claude-sonnet-4', 'openrouter'],
     ['gemini-2.5-pro', 'custom-provider'],
     ['llama-3.3-70b-versatile', 'groq'],
     ['kimi-k2', 'openrouter'],
@@ -24,7 +24,6 @@ describe('hasDistinctModelAndProviderLogos', () => {
     ['minimax-m2', 'minimax-cn'],
     ['moonshot-v1', 'moonshot-cn'],
     ['unknown-model', 'custom-provider'],
-    ['chatboxai-4', 'chatbox-ai'],
   ])('avoids duplicate logos for %s served by %s', (model, provider) => {
     expect(hasDistinctModelAndProviderLogos(model, provider)).toBe(false)
   })

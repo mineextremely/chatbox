@@ -5,7 +5,7 @@ describe('Chatbox app action approval', () => {
   it('throws a persistent pause with localized UI details', () => {
     const details = {
       type: 'image_generation' as const,
-      provider: 'chatbox-ai',
+      provider: 'openai',
       modelId: 'gpt-image-1.5',
       prompt: 'A cat in watercolor',
       count: 1,

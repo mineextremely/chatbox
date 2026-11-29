@@ -19,9 +19,6 @@ import { useSetAtom } from 'jotai'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { currentBlobStorage } from '@/adapters/CurrentBlobStorage'
-import { JK_PAGE_NAMES } from '@/analytics/jk-events'
-import { trackPageView } from '@/analytics/page-view'
-import { createPageViewVisitGate } from '@/analytics/page-view-visit-gate'
 import { AppProviders } from '@/components/AppProviders'
 import { ErrorBoundary } from '@/components/common/ErrorBoundary'
 import Toasts from '@/components/common/Toasts'
@@ -46,12 +43,11 @@ import { prefetchModelRegistry } from '@/packages/model-registry'
 import { getOS } from '@/packages/navigator'
 import * as remote from '@/packages/remote'
 import { sessionStartupRecovery, useSessionStartupLoadTarget } from '@/packages/session-startup-recovery'
-import ClientNotificationWindow from '@/pages/ClientNotificationWindow'
 import PictureDialog from '@/pages/PictureDialog'
 import RemoteDialogWindow from '@/pages/RemoteDialogWindow'
 import SearchDialog from '@/pages/SearchDialog'
 import platform from '@/platform'
-import { getSettingsSearchParam, navigateToDynamicPath, router } from '@/router'
+import { navigateToDynamicPath, router } from '@/router'
 import Sidebar from '@/Sidebar'
 import * as atoms from '@/stores/atoms'
 import { getRendererDevLaunchOptions } from '@/utils/dev-launch'
@@ -64,9 +60,7 @@ function getSessionIdFromPathname(pathname: string): string | null {
   return sessionId && sessionId !== 'new' ? sessionId : null
 }
 
-import { initOnboardingStore, onboardingStore } from '@/stores/onboardingStore'
 import * as premiumActions from '@/stores/premiumActions'
-import * as settingActions from '@/stores/settingActions'
 import { initSettingsStore, settingsStore, useLanguage, useSettingsStore, useTheme } from '@/stores/settingsStore'
 import { add as addToast } from '@/stores/toastActions'
 import { useUIStore } from '@/stores/uiStore'
@@ -156,13 +150,9 @@ function Root() {
   // The small-screen settings index sits on the grouped surface (see `SettingsRoot`).
   const pageSurface =
     isSmallScreen && (location.pathname === '/settings' || location.pathname === '/settings/') ? 'grouped' : undefined
-  const pageViewSessionLoadTarget = useSessionStartupLoadTarget(getSessionIdFromPathname(location.pathname))
-  const pageViewVisitGate = useRef(createPageViewVisitGate())
   const initialized = useRef(false)
 
   const setOpenAboutDialog = useUIStore((s) => s.setOpenAboutDialog)
-
-  const setRemoteConfig = useSetAtom(atoms.remoteConfigAtom)
 
   useEffect(() => {
     if (initialized.current) {
@@ -170,21 +160,12 @@ function Root() {
     }
     ;(async () => {
       // Wait for stores to hydrate from persistent storage
-      await Promise.all([initSettingsStore(), initOnboardingStore()])
+      await initSettingsStore()
       void prefetchModelRegistry()
-
-      const syncRemoteConfig = async () => {
-        const remoteConfig = await remote
-          .getRemoteConfig('setting_chatboxai_first')
-          .catch(() => ({ setting_chatboxai_first: false }) as RemoteConfig)
-        setRemoteConfig(async (prev) => ({ ...(await prev), ...remoteConfig }))
-        return remoteConfig
-      }
 
       const launchOptions = getRendererDevLaunchOptions()
       const skipOnboarding = shouldSkipOnboardingGuide(launchOptions)
       if (skipOnboarding) {
-        onboardingStore.getState().markCompleted()
         initialized.current = true
         if (
           launchOptions.startPage &&
@@ -201,15 +182,11 @@ function Root() {
             search: Object.keys(search).length > 0 ? search : undefined,
           })
         }
-        void syncRemoteConfig()
         return
       }
 
-      const remoteConfig = await syncRemoteConfig()
-
-      // Skip guide-related checks if already on guide, dev tools, or settings/mcp page
+      // Skip startup checks on dev tools or settings/mcp page
       if (
-        location.pathname === '/guide' ||
         location.pathname.startsWith('/dev') ||
         location.pathname === '/settings/mcp'
       ) {
@@ -230,26 +207,15 @@ function Root() {
 
       initialized.current = true
 
-      // Check if user needs onboarding guide
-      // Conditions: not completed onboarding AND no valid config
-      const onboardingCompleted = onboardingStore.getState().completed
-      const needsSetup = settingActions.needEditSetting()
-
-      // Auto-navigate to guide for new users who need setup
-      if (!isExceeded && !onboardingCompleted && needsSetup) {
-        router.navigate({ to: '/guide', replace: true })
-        return
-      }
-
       // 是否需要弹出关于窗口（更新后首次启动）
       // 目前仅在桌面版本更新后首次启动、且网络环境为"外网"的情况下才自动弹窗
       const shouldShowAboutDialogWhenStartUp = await platform.shouldShowAboutDialogWhenStartUp()
-      if (shouldShowAboutDialogWhenStartUp && remoteConfig.setting_chatboxai_first) {
+      if (shouldShowAboutDialogWhenStartUp) {
         setOpenAboutDialog(true)
         return
       }
     })()
-  }, [setOpenAboutDialog, setRemoteConfig, location.pathname, location.search, isExceeded, isExceededResolved])
+  }, [setOpenAboutDialog, location.pathname, location.search, isExceeded, isExceededResolved])
 
   const showSidebar = useUIStore((s) => s.showSidebar)
   const sidebarWidth = useSidebarWidth()
@@ -309,34 +275,6 @@ function Root() {
     }
   }, [])
 
-  // Page view tracking
-  const settingsSearch = getSettingsSearchParam(location.search)
-  useEffect(() => {
-    const pathname = location.pathname
-    const shouldTrackPageView = pageViewVisitGate.current.shouldTrack(pathname, settingsSearch)
-    let pageName: string | undefined
-
-    // 桌面端 settings 以 modal 方式打开，pathname 不变，通过 search.settings 控制
-    if (settingsSearch) {
-      pageName = JK_PAGE_NAMES.SETTING_PAGE
-    } else if (pathname === '/' || pathname.startsWith('/session/')) {
-      pageName = JK_PAGE_NAMES.CHAT_PAGE
-    } else if (pathname.startsWith('/image-creator')) {
-      pageName = JK_PAGE_NAMES.IMAGE_PAGE
-    } else if (pathname.startsWith('/copilots')) {
-      pageName = JK_PAGE_NAMES.COPILOTS_PAGE
-    } else if (pathname.startsWith('/settings')) {
-      pageName = JK_PAGE_NAMES.SETTING_PAGE
-    } else if (pathname.startsWith('/guide')) {
-      pageName = JK_PAGE_NAMES.HELP_PAGE
-    } else if (pathname === '/about') {
-      pageName = JK_PAGE_NAMES.ABOUT_PAGE
-    }
-
-    if (!pageName || !shouldTrackPageView) return
-
-    void trackPageView(pageName, pageViewSessionLoadTarget ?? undefined)
-  }, [location.pathname, pageViewSessionLoadTarget, settingsSearch])
 
   const { needRoomForMacWindowControls } = useNeedRoomForWinControls()
   useEffect(() => {
@@ -428,7 +366,6 @@ function Root() {
       {/* 似乎是从后端拉一个弹窗的配置 */}
       <RemoteDialogWindow />
       {/* 一次性客户端通知，与现有远程弹窗和更新提示保持独立 */}
-      <ClientNotificationWindow />
       {/* IndexedDB schema 与当前版本不匹配时的升级/刷新引导 */}
       <DbSchemaGuardDialog />
       <BackupTaskOverlay />

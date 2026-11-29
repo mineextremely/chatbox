@@ -63,9 +63,6 @@ function observeCredentials(): void {
     if (apiKey !== previous.providers?.[ModelProviderEnum.OpenRouter]?.apiKey) {
       credentialRevision(ModelProviderEnum.OpenRouter, apiKey)
     }
-    if (settings.licenseKey !== previous.licenseKey) {
-      credentialRevision(ModelProviderEnum.ChatboxAI, settings.licenseKey)
-    }
   })
 }
 
@@ -74,9 +71,7 @@ export function providerImageModelsQueryOptions(provider: ModelProviderEnum, opt
   const revision =
     provider === ModelProviderEnum.OpenRouter
       ? credentialRevision(provider, options.apiKey)
-      : provider === ModelProviderEnum.ChatboxAI
-        ? credentialRevision(provider, options.licenseKey)
-        : 0
+      : 0
   return queryOptions({
     queryKey: ['provider-image-models', provider, options.language, revision],
     staleTime: 3600 * 1000,
@@ -129,7 +124,6 @@ async function loadRemoteModels(provider: ModelProviderEnum, settings: Settings)
       providerImageModelsQueryOptions(provider, {
         apiKey: provider === ModelProviderEnum.OpenRouter ? providerSettings.apiKey : undefined,
         language: settings.language,
-        licenseKey: settings.licenseKey,
       })
     )
   } catch (error) {
@@ -145,7 +139,6 @@ export async function getAvailableImageModels(
   const providers = getConfiguredImageProviders(
     [
       ...[
-        ModelProviderEnum.ChatboxAI,
         ModelProviderEnum.Gemini,
         ModelProviderEnum.OpenAI,
         ModelProviderEnum.OpenRouter,
@@ -156,7 +149,6 @@ export async function getAvailableImageModels(
     platform.type
   )
   const remoteProviders = [
-    ModelProviderEnum.ChatboxAI,
     ModelProviderEnum.Gemini,
     ModelProviderEnum.OpenAI,
     ModelProviderEnum.OpenRouter,

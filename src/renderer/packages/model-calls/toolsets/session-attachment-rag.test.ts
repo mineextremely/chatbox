@@ -109,7 +109,7 @@ describe('session attachment RAG toolset', () => {
         session_attachment_rerank: true,
       },
       models: {
-        rerank: 'chatbox-ai:rerank',
+        rerank: 'openai:rerank',
       },
     })
 

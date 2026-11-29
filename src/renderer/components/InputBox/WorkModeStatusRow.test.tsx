@@ -40,8 +40,7 @@ const mocks = vi.hoisted(() => {
   const sessionSettings: { workingDirectories?: string[]; commandApprovalMode?: string; agentFullAccess?: boolean } = {}
   const updateSessionHeaderMock = vi.fn()
   const openDirectoryDialogMock = vi.fn()
-  const trackCodeExecutionClickMock = vi.fn()
-  return { uiState, sessionSettings, updateSessionHeaderMock, openDirectoryDialogMock, trackCodeExecutionClickMock }
+  return { uiState, sessionSettings, updateSessionHeaderMock, openDirectoryDialogMock }
 })
 
 vi.mock('react-i18next', () => ({
@@ -49,9 +48,6 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }))
 
-vi.mock('@/analytics/agent-mode', () => ({
-  trackCodeExecutionClick: mocks.trackCodeExecutionClickMock,
-}))
 
 vi.mock('@/platform', () => ({
   default: { type: 'desktop', isDesktopLike: true, openDirectoryDialog: mocks.openDirectoryDialogMock },
@@ -133,10 +129,6 @@ describe('WorkModeStatusRow approval menu', () => {
 
     fireEvent.click(screen.getByText('Always Ask'))
 
-    expect(mocks.trackCodeExecutionClickMock).toHaveBeenCalledWith(
-      expect.objectContaining({ sessionId: 'session-1', mode: 'work_mode' }),
-      'approval'
-    )
     expect(mocks.updateSessionHeaderMock).toHaveBeenCalledWith('session-1', expect.any(Function))
     // The new-chat default is recorded only after the session write settles.
     await vi.waitFor(() => {
@@ -171,8 +163,7 @@ describe('WorkModeStatusRow approval menu', () => {
     fireEvent.click(within(menu).getByText('Smart Approval'))
 
     expect(mocks.uiState.setNewSessionCommandApprovalModeDefault).toHaveBeenCalledWith('smart')
-    // No mode change: nothing to track, nothing to write back to the session.
-    expect(mocks.trackCodeExecutionClickMock).not.toHaveBeenCalled()
+    // No mode change: nothing to write back to the session.
     expect(mocks.updateSessionHeaderMock).not.toHaveBeenCalled()
   })
 

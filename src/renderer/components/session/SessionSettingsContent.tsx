@@ -435,14 +435,12 @@ export function SessionSettingsContent({
               }
             />
           )}
-          {settings?.provider !== ModelProviderEnum.ChatboxAI && (
-            <SettingSwitchRow
-              label={t('Stream output')}
-              status={inherit('stream', (global.stream ?? true) ? t('On') : t('Off'))}
-              checked={settings?.stream ?? global.stream ?? true}
-              onChange={(checked) => setParam({ stream: checked })}
-            />
-          )}
+          <SettingSwitchRow
+            label={t('Stream output')}
+            status={inherit('stream', (global.stream ?? true) ? t('On') : t('Off'))}
+            checked={settings?.stream ?? global.stream ?? true}
+            onChange={(checked) => setParam({ stream: checked })}
+          />
           <SettingSwitchRow
             label={t('Pause after every {{count}} steps', { count: MAX_TOOL_CALLS_BEFORE_CONFIRMATION })}
             switchTestId={TestId.settings.sessionPauseOnToolCallLimitSwitch}

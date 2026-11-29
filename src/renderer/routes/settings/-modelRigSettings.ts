@@ -1,5 +1,4 @@
 import type { Settings } from '@shared/types'
-import { ModelProviderEnum } from '@shared/types'
 import type { DocumentParserType } from '@shared/types/settings'
 import type { WebSearchProviderValue } from '@/packages/web-search/constants'
 
@@ -30,12 +29,9 @@ export type ModelSlotId = (typeof MODEL_SLOTS)[number]
 export const SEARCH_CUSTOM_FALLBACK: WebSearchProviderValue = 'bing'
 export const PARSER_CUSTOM_FALLBACK: DocumentParserType = 'local'
 
-export function isChatboxProvider(provider?: string) {
-  return provider === ModelProviderEnum.ChatboxAI
-}
-
+/** A slot is on its preset when it has no explicit model, i.e. it follows the app default. */
 export function isAutoOrChatbox(ref?: ModelRef) {
-  return !ref || isChatboxProvider(ref.provider)
+  return !ref
 }
 
 export function modelRefsEqual(a?: ModelRef, b?: ModelRef) {
@@ -75,12 +71,14 @@ export function isSlotPresetOn(
       return isAutoOrChatbox(settings.defaultEmbeddingModel)
     case 'rerank':
       return isAutoOrChatbox(settings.defaultRerankModel)
-    case 'parser':
-      return effectiveParserType(settings, parserDefault) === 'chatbox-ai'
+    case 'parser': {
+      const type = settings.extension?.documentParser?.type
+      return !type || type === 'none'
+    }
     case 'search':
-      return (settings.extension?.webSearch?.provider ?? 'build-in') === 'build-in'
+      return !settings.extension?.webSearch?.provider
     case 'image':
-      return !picture || isChatboxProvider(picture.provider)
+      return !picture
     case 'asr':
     case 'tts':
       return false
@@ -118,7 +116,7 @@ export function settingsPatchForModelSlot(slotId: ModelSlotId, selection: ModelR
 }
 
 export function searchProvider(settings: Settings): WebSearchProviderValue {
-  return (settings.extension?.webSearch?.provider ?? 'build-in') as WebSearchProviderValue
+  return (settings.extension?.webSearch?.provider ?? SEARCH_CUSTOM_FALLBACK) as WebSearchProviderValue
 }
 
 export function applyAllPresetsSettings(): Pick<
@@ -145,11 +143,11 @@ export function applyAllPresetsExtension(settings: Settings): Settings['extensio
     ...settings.extension,
     documentParser: {
       ...settings.extension.documentParser,
-      type: 'chatbox-ai',
+      type: PARSER_CUSTOM_FALLBACK,
     },
     webSearch: {
       ...settings.extension.webSearch,
-      provider: 'build-in',
+      provider: SEARCH_CUSTOM_FALLBACK,
     },
   }
 }
@@ -190,12 +188,6 @@ export function describeError(error: unknown): { error: string; fix: string } {
     return {
       error: 'Connection timed out',
       fix: 'Check the network and the provider endpoint, or choose another model.',
-    }
-  }
-  if (/license|activate chatbox/i.test(msg)) {
-    return {
-      error: 'Chatbox AI is not activated',
-      fix: 'Activate Chatbox AI in Chatbox AI settings, or use your own model.',
     }
   }
   return {

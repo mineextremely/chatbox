@@ -4,16 +4,11 @@ import { getModel } from '../../providers'
 import type { SessionSettings, Settings } from '../../types'
 import { ModelProviderEnum } from '../../types'
 import type { ModelDependencies } from '../../types/adapters'
-import type { SentryScope } from '../../utils/sentry_adapter'
 import CustomClaude from './models/custom-claude'
 import OpenAI from './models/openai'
 import OpenAIResponses from './models/openai-responses'
 import { applyOpenCodeGoModelMetadata, getOpenCodeGoApiStyle, OPENCODE_GO_API_HOST } from './opencode-go'
 
-const mockScope: SentryScope = {
-  setTag: vi.fn(),
-  setExtra: vi.fn(),
-}
 
 const mockDependencies: ModelDependencies = {
   request: {
@@ -23,10 +18,6 @@ const mockDependencies: ModelDependencies = {
   storage: {
     saveImage: vi.fn(),
     getImage: vi.fn(),
-  },
-  sentry: {
-    captureException: vi.fn(),
-    withScope: vi.fn((callback: (scope: SentryScope) => void) => callback(mockScope)),
   },
   getRemoteConfig: vi.fn(),
   platformType: 'desktop',

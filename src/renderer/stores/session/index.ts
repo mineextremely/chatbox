@@ -116,6 +116,5 @@ export * from './types'
 export {
   handleGenerationError,
   initializeTargetMessage,
-  trackGenerateEvent,
 } from './utils'
 export { resolveWebBrowsingMode } from './web-browsing'

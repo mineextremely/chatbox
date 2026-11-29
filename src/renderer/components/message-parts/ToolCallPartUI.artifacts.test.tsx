@@ -20,10 +20,6 @@ vi.mock('@/components/chat/ImageGenerationResultGallery', () => ({
     images.length > 0 ? <div data-testid="picture-gallery">{images.join(',')}</div> : null,
 }))
 
-vi.mock('@/components/common/ChatboxAIErrorMessage', () => ({
-  ChatboxAIErrorMessage: () => null,
-}))
-
 vi.mock('@/platform', () => ({
   default: {
     appLog: vi.fn().mockResolvedValue(undefined),

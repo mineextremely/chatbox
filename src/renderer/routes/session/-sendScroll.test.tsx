@@ -33,7 +33,6 @@ vi.mock('@mantine/core', () => ({
   Loader: () => null,
 }))
 vi.mock('zustand', () => ({ useStore: () => vi.fn() }))
-vi.mock('@/analytics/jk-events', () => ({ JK_PAGE_NAMES: {} }))
 vi.mock('@/app/renderer-application', () => ({ rendererApplication: { sessions: {} } }))
 vi.mock('@/components/chat/MessageList', async () => {
   const { forwardRef, useImperativeHandle } = await import('react')
@@ -63,7 +62,6 @@ vi.mock('@/components/InputBox/InputBox', () => ({
     return null
   },
 }))
-vi.mock('@/components/common/ChatboxWelcomeCard', () => ({ ChatboxWelcomeCard: () => null }))
 vi.mock('@/components/common/ErrorBoundary', () => ({
   ErrorBoundary: ({ children }: { children: ReactNode }) => children,
 }))
@@ -105,7 +103,6 @@ vi.mock('@/packages/session-startup-recovery', () => ({
 vi.mock('@/platform', () => ({ default: { type: 'mobile' } }))
 vi.mock('@/presentation/session/session-archive-notification', () => ({ showSessionArchiveUndo: vi.fn() }))
 vi.mock('@/stores/authInfoStore', () => ({ useAuthInfoStore: () => false }))
-vi.mock('@/stores/defaultChatModel', () => ({ applyChatboxLicenseDefaultModelToSession: vi.fn() }))
 vi.mock('@/stores/lastUsedModelStore', () => ({ lastUsedModelStore: {} }))
 vi.mock('@/stores/session/agent-mode', () => ({ useSessionAgentMode: () => ({ value: 'off' }) }))
 vi.mock('@/stores/session/crud', () => ({ switchCurrentSession: vi.fn() }))

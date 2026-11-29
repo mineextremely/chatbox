@@ -71,7 +71,6 @@ vi.mock('../analyzer', async () => {
   const actual = await vi.importActual<typeof import('../analyzer')>('../analyzer')
   return { ...actual, analyzeCurrentInputTokens: vi.fn(actual.analyzeCurrentInputTokens) }
 })
-vi.mock('@/utils/sentry', () => ({ reportError: vi.fn() }))
 vi.mock('@/lib/utils', () => ({ getLogger: () => ({ debug: vi.fn(), error: vi.fn(), info: vi.fn() }) }))
 import { useTokenEstimation, LONG_DRAFT_TOKENIZATION_DEBOUNCE_MS } from '../hooks/useTokenEstimation'
 import { estimateDraftTokensImmediately, getDraftTokenizationText } from '../draft-tokenization'

@@ -2,25 +2,14 @@
 import { MantineProvider } from '@mantine/core'
 import type { ImageGeneration } from '@shared/types'
 import type { ReactNode } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@/test-utils'
-import zhHans from '../../../../../packages/chatbox-i18n/src/locales/zh-Hans/translation.json'
 import { ImageGenerationErrorTips } from './ImageGenerationErrorTips'
 
-const mocks = vi.hoisted(() => ({ plan: 'pro', open: vi.fn(), localized: false }))
-vi.mock('@/stores/settingsStore', () => ({
-  useSettingsStore: (selector: (state: unknown) => unknown) => selector({ licenseDetail: { plan: mocks.plan } }),
-}))
-vi.mock('@/platform', () => ({ default: { openLink: mocks.open } }))
-vi.mock('@/packages/remote', () => ({ buildChatboxUrl: (path: string) => `https://chatboxai.app${path}` }))
-vi.mock('@/stores/settingActions', () => ({ getLanguage: () => 'zh-Hans' }))
-vi.mock('@/modals/settings-navigation', () => ({ navigateToSettings: vi.fn() }))
-vi.mock('@/packages/event', () => ({ trackingEvent: vi.fn() }))
+vi.mock('@/hooks/useCopied', () => ({ useCopied: () => ({ copied: false, copy: vi.fn() }) }))
+vi.mock('@/components/ui/tooltip', () => ({ AppTooltip: ({ children }: { children: ReactNode }) => children }))
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({
-    t: (key: string) => (mocks.localized ? (zhHans[key as keyof typeof zhHans] ?? key) : key),
-    i18n: { language: 'zh-Hans' },
-  }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
   Trans: ({ i18nKey }: { i18nKey: string }) => i18nKey,
 }))
 Object.defineProperty(window, 'matchMedia', {
@@ -33,78 +22,42 @@ Object.defineProperty(window, 'matchMedia', {
     removeEventListener: vi.fn(),
   })),
 })
-vi.mock('@/hooks/useCopied', () => ({ useCopied: () => ({ copied: false, copy: vi.fn() }) }))
-vi.mock('@/components/ui/tooltip', () => ({ AppTooltip: ({ children }: { children: ReactNode }) => children }))
+
 const record: ImageGeneration = {
   id: 'image',
   createdAt: 1,
-  model: { provider: 'chatbox-ai', modelId: 'image' },
+  model: { provider: 'openai', modelId: 'gpt-image-1' },
   prompt: 'cat',
   referenceImages: [],
   generatedImages: [],
   status: 'error',
-  errorCode: 20049,
+  error: 'Provider rejected the request',
 }
-beforeEach(() => {
-  vi.clearAllMocks()
-  mocks.localized = false
-})
-describe('image points error actions', () => {
-  it.each(['lite', 'pro', 'pro_plus'])('renders the specified Chinese quota and points explanation for %s', (plan) => {
-    mocks.plan = plan
-    mocks.localized = true
+
+describe('ImageGenerationErrorTips', () => {
+  it('shows the provider error and retries', () => {
+    const onRetry = vi.fn()
     render(
       <MantineProvider>
-        <ImageGenerationErrorTips record={record} onRetry={vi.fn()} isRetrying={false} />
+        <ImageGenerationErrorTips record={record} onRetry={onRetry} isRetrying={false} />
       </MantineProvider>
     )
-    const expected =
-      '本月生图额度已用完，且因点数不足无法消耗计算点数生图。\n' +
-      (plan === 'pro_plus' ? '请购买扩展包获得更多点数。' : '请升级套餐或购买扩展包。')
-    const description = screen.getByText((_, element) => element?.textContent === expected)
-    expect(description.textContent).toBe(expected)
-    expect(description.style.whiteSpace).toBe('pre-line')
-    expect(screen.getByText('点数不足')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: '升级套餐' }) !== null).toBe(plan !== 'pro_plus')
-  })
-  it.each(['lite', 'pro', 'pro_plus'])('shows the approved actions for %s and links to localized pages', (plan) => {
-    mocks.plan = plan
-    const retry = vi.fn()
-    render(
-      <MantineProvider>
-        <ImageGenerationErrorTips record={record} onRetry={retry} isRetrying={false} />
-      </MantineProvider>
-    )
-    expect(screen.getByText('Insufficient points')).toBeTruthy()
-    expect(screen.getAllByRole('button')).toHaveLength(plan === 'pro_plus' ? 2 : 3)
-    if (plan !== 'pro_plus') {
-      fireEvent.click(screen.getByRole('button', { name: 'Upgrade plan' }))
-      expect(mocks.open).toHaveBeenCalledWith('https://chatboxai.app/zh/pricing')
-    }
-    fireEvent.click(screen.getByRole('button', { name: 'Buy expansion pack' }))
-    expect(mocks.open).toHaveBeenCalledWith('https://chatboxai.app/zh/user')
+    expect(screen.getByText('Generation Failed')).toBeTruthy()
+    expect(screen.getByText('Provider rejected the request')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(retry).toHaveBeenCalledOnce()
+    expect(onRetry).toHaveBeenCalledOnce()
   })
-  it('handles the polling error code and disables a retry already in progress', () => {
-    mocks.plan = 'pro_plus'
-    const retry = vi.fn()
+
+  it('renders a known task error message instead of the raw error', () => {
     render(
       <MantineProvider>
         <ImageGenerationErrorTips
-          record={{ ...record, errorCode: 'image_points_insufficient' }}
-          onRetry={retry}
+          record={{ ...record, errorCode: 'image_generation_failed' }}
+          onRetry={vi.fn()}
           isRetrying
         />
       </MantineProvider>
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
-    expect(retry).not.toHaveBeenCalled()
-    expect(
-      screen.getByText(
-        'Your monthly image quota is used up, and you do not have enough compute points to generate images.\nPlease buy an expansion pack for more points.',
-        { normalizer: (text) => text }
-      )
-    ).toBeTruthy()
+    expect(screen.getByText('Image generation failed. Please try again.')).toBeTruthy()
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { chatSessionSettings, getDefaultPrompt, newConfigs, pictureSessionSettings, settings } from './defaults'
 import { DEFAULT_INTERFACE_COLORS } from './theme-colors'
-import { ModelProviderEnum, type SessionSettings, type Settings, SettingsSchema, Theme } from './types'
+import { type SessionSettings, type Settings, SettingsSchema, Theme } from './types'
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
 
@@ -19,10 +19,6 @@ describe('defaults', () => {
     expect(result.showTokenCount).toBe(false)
     expect(result.showTokenUsed).toBe(true)
     expect(result.messageLayout).toBe('classic')
-  })
-
-  it('settings() returns allowReportingAndTracking as true', () => {
-    expect(settings().allowReportingAndTracking).toBe(true)
   })
 
   it('uses default interface colors for legacy settings', () => {
@@ -113,18 +109,19 @@ describe('defaults', () => {
     expect(getDefaultPrompt()).toBe('You are a helpful assistant.')
   })
 
-  it('chatSessionSettings() returns provider and modelId', () => {
+  it('chatSessionSettings() leaves the model unset for the user to choose', () => {
     const result: SessionSettings = chatSessionSettings()
 
-    expect(result.provider).toBe(ModelProviderEnum.ChatboxAI)
-    expect(result.modelId).toBe('chatboxai-4')
+    expect(result.provider).toBeUndefined()
+    expect(result.modelId).toBeUndefined()
+    expect(result.maxContextMessageCount).toBe(Number.MAX_SAFE_INTEGER)
   })
 
-  it('pictureSessionSettings() returns provider, modelId, dalleStyle, imageGenerateNum', () => {
+  it('pictureSessionSettings() returns dalleStyle and imageGenerateNum without a model', () => {
     const result: SessionSettings = pictureSessionSettings()
 
-    expect(result.provider).toBe(ModelProviderEnum.ChatboxAI)
-    expect(result.modelId).toBe('DALL-E-3')
+    expect(result.provider).toBeUndefined()
+    expect(result.modelId).toBeUndefined()
     expect(result.dalleStyle).toBe('vivid')
     expect(result.imageGenerateNum).toBe(1)
   })

@@ -3,7 +3,6 @@ import NiceModal from '@ebay/nice-modal-react'
 import { Alert, Box, Button, Code, Collapse, Group, Paper, Stack, Text, Tooltip, UnstyledButton } from '@mantine/core'
 import { BUILT_IN_BROWSER_TOOL_NAME, builtInBrowserCommandOf } from '@shared/built-in-browser'
 import { workExecutionFeedback } from '@shared/mobile-work/execution-feedback'
-import { ChatboxAIAPIError } from '@shared/models/errors'
 import { SANDBOX_EXEC_ERROR_CODES } from '@shared/sandbox-provider'
 import { getToolResultImageReference } from '@shared/tool-result-image'
 import { KNOWLEDGE_BASE_TOOL_NAME, knowledgeBaseCommandOf } from '@shared/tools/knowledge-base'
@@ -69,7 +68,6 @@ import { useUIStore } from '@/stores/uiStore'
 import { inlineSandboxHtmlAssets } from './html-artifact-assets'
 import { getLocalFileName, localFilePathToUrl } from './local-file-url'
 import { MobileWorkArtifactsUI } from './MobileWorkArtifactsUI'
-import { ToolUnavailableCard } from './ToolUnavailableCard'
 import {
   InlineToolIcon,
   TIMELINE_APPROVAL_BORDER,
@@ -158,30 +156,17 @@ const BashNotAvailableNotice: FC = () => {
   )
 }
 
-function extractToolError(part: MessageToolCallPart): { errorCode?: number; errorText?: string } {
-  if (part.state !== 'error') return {}
-  const result = part.result as { error?: unknown; errorCode?: unknown } | undefined
-  const errorCode = typeof result?.errorCode === 'number' ? result.errorCode : undefined
-  const errorText =
-    result?.error === undefined ? undefined : stringifyToolPayload(result.error, TOOL_ERROR_PREVIEW_LENGTH)
-  return { errorCode, errorText }
+function extractToolErrorText(part: MessageToolCallPart): string | undefined {
+  if (part.state !== 'error') return undefined
+  const result = part.result as { error?: unknown } | undefined
+  return result?.error === undefined
+    ? undefined
+    : stringifyToolPayload(result.error, TOOL_ERROR_PREVIEW_LENGTH)
 }
 
 const ToolCallErrorDetails: FC<{ part: MessageToolCallPart }> = ({ part }) => {
   const { t } = useTranslation()
-  const { errorCode, errorText } = extractToolError(part)
-  // Only render the rich i18n message if the code is one we know about — unknown
-  // codes (e.g. NetworkError, generic ApiError) would render as null and silently
-  // hide the underlying error text.
-  if (errorCode && ChatboxAIAPIError.getDetail(errorCode)) {
-    return (
-      <ToolUnavailableCard
-        toolLabel={getToolName(part.toolName, part.args)}
-        toolName={part.toolName}
-        errorCode={errorCode}
-      />
-    )
-  }
+  const errorText = extractToolErrorText(part)
   return (
     <Text size="sm" c="chatbox-error" style={WRAPPABLE_TEXT_STYLE}>
       {workExecutionFeedback(part.result, t) || errorText || t('Tool call failed')}

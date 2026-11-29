@@ -7,7 +7,6 @@ function dependencies(apiRequest: ModelDependencies['request']['apiRequest']): M
   return {
     request: { apiRequest, fetchWithOptions: vi.fn() },
     storage: { saveImage: vi.fn(), getImage: vi.fn() },
-    sentry: { captureException: vi.fn(), withScope: vi.fn() },
     getRemoteConfig: vi.fn(),
     platformType: 'desktop',
   }

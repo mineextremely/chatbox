@@ -20,10 +20,6 @@ describe('resolveAssistantAvatar', () => {
     expect(getProviderAvatarIcon('openai-responses')).toBe(getProviderAvatarIcon('openai'))
   })
 
-  it('uses the Chatbox AI logo for Chatbox AI', () => {
-    expect(resolveAssistantAvatar({ aiProvider: 'chatbox-ai' })).toEqual({ type: 'chatbox-ai' })
-  })
-
   it('crops a custom provider icon URL round and otherwise falls back to the default avatar', () => {
     expect(resolveAssistantAvatar({ aiProvider: 'custom-with-icon', customProviders })).toEqual({
       type: 'image',

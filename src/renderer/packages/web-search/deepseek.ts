@@ -1,4 +1,3 @@
-import { ChatboxAIAPIError } from '@shared/models/errors'
 import { fetchNativeDeepSeekPage, searchNativeWeb } from '@shared/services/native-web-search'
 import type { SearchResult } from '@shared/types'
 import WebSearch, { type ParseLinkResult } from './base'
@@ -39,7 +38,7 @@ export class DeepSeekSearch extends WebSearch {
     } catch (error) {
       if (signal?.aborted || (error instanceof Error && error.name === 'AbortError')) throw error
       const technical = `DeepSeek could not read ${url}: ${describeFetchError(error)}`
-      throw ChatboxAIAPIError.fromCodeName(technical, 'parse_link_failed') ?? new Error(technical)
+      throw new Error(technical)
     }
   }
 }

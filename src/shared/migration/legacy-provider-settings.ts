@@ -72,7 +72,6 @@ export interface LegacyFlatSettings {
  * from legacy flat settings.
  */
 export const LEGACY_PROVIDER_MODEL_KEYS: Record<string, string> = {
-  [ModelProviderEnum.ChatboxAI]: 'chatboxAIModel',
   [ModelProviderEnum.OpenAI]: 'model',
   [ModelProviderEnum.Claude]: 'claudeModel',
   [ModelProviderEnum.Gemini]: 'geminiModel',

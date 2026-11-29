@@ -43,7 +43,6 @@ import {
   useState,
 } from 'react'
 import { useTranslation } from 'react-i18next'
-import { trackAgentModeSelect, trackSmartSwitchingClick, trackWebSearchClick } from '@/analytics/agent-mode'
 import { rendererApplication } from '@/app/renderer-application'
 import { AppTooltip as Tooltip } from '@/components/ui/tooltip'
 import { useKnowledgeBases } from '@/hooks/knowledge-base'
@@ -226,7 +225,7 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
   const webSearchProviderLabel =
     WEB_SEARCH_PROVIDERS.find((p) => p.value === webSearchProvider)?.label ?? webSearchProvider
   const webSearchConfigurationIssue = webBrowsingMode
-    ? getWebSearchConfigurationIssue({ extension: { webSearch }, providers: providerSettings, licenseKey })
+    ? getWebSearchConfigurationIssue({ extension: { webSearch }, providers: providerSettings })
     : null
 
   const memory = useAgentMemorySettings({
@@ -244,12 +243,12 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
     (provider: WebSearchProviderValue) => {
       return (
         getWebSearchConfigurationIssue(
-          { extension: { webSearch }, providers: providerSettings, licenseKey },
+          { extension: { webSearch }, providers: providerSettings },
           provider
         ) === null
       )
     },
-    [licenseKey, providerSettings, webSearch]
+    [providerSettings, webSearch]
   )
 
   // MCP state
@@ -319,35 +318,20 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
         return
       }
       if (entry.value === value) return
-      trackAgentModeSelect({
-        sessionId,
-        mode: value === 'on' ? 'work_mode' : 'chat_mode',
-        provider: providerId,
-        model: modelId,
-      })
       // Remember the explicit choice so new chats start in the same mode.
       if (value !== 'auto') {
         setAgentModeLastSelected(value)
       }
       void saveMode(value)
     },
-    [entry.value, modelId, providerId, sessionId, setAgentModeLastSelected, saveMode, t]
+    [entry.value, sessionId, setAgentModeLastSelected, saveMode, t]
   )
   const handleSmartSwitchingChange = useCallback(
     (enabled: boolean) => {
-      trackSmartSwitchingClick(
-        {
-          sessionId,
-          mode: 'chat_mode',
-          provider: providerId,
-          model: modelId,
-        },
-        enabled
-      )
       setAgentModeSmartSwitchingDefault(enabled)
       void saveMode(enabled ? 'auto' : 'off')
     },
-    [modelId, providerId, sessionId, setAgentModeSmartSwitchingDefault, saveMode]
+    [sessionId, setAgentModeSmartSwitchingDefault, saveMode]
   )
 
   // Command approval + working directories are shared with the composer status row
@@ -1102,13 +1086,11 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
               }
               label={t('Web Search')}
               subtitle={
-                webSearchConfigurationIssue === 'chatbox-ai-sign-in'
-                  ? (t('Sign in required') ?? undefined)
-                  : webSearchConfigurationIssue
-                    ? (t('Setup required') ?? undefined)
-                    : webBrowsingMode
-                      ? webSearchProviderLabel
-                      : undefined
+                webSearchConfigurationIssue
+                  ? (t('Setup required') ?? undefined)
+                  : webBrowsingMode
+                    ? webSearchProviderLabel
+                    : undefined
               }
               danger={Boolean(webSearchConfigurationIssue)}
               active={page === 'web-search'}
@@ -1128,16 +1110,6 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
                       size="xs"
                       onChange={(e) => {
                         const enabled = e.currentTarget.checked
-                        trackWebSearchClick(
-                          {
-                            sessionId,
-                            mode: agentModeUIState.isActive ? 'work_mode' : 'chat_mode',
-                            provider: providerId,
-                            model: modelId,
-                          },
-                          enabled,
-                          webSearchProvider
-                        )
                         onWebBrowsingChange(enabled)
                       }}
                     />
@@ -1161,22 +1133,16 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
                 <IconAlertCircle size={14} color="var(--chatbox-tint-error)" className="mt-0.5 shrink-0" />
                 <Stack gap={3} className="min-w-0">
                   <Text size="xs" c="chatbox-secondary" className="leading-snug">
-                    {webSearchConfigurationIssue === 'chatbox-ai-sign-in'
-                      ? t('Chatbox AI Search needs sign-in. Web Search will be skipped while this setting is on.')
-                      : t('The selected Web Search provider needs to be configured before it can run.')}
+                    {t('The selected Web Search provider needs to be configured before it can run.')}
                   </Text>
                   <UnstyledButton
                     className="w-fit text-xs font-semibold text-[var(--chatbox-tint-brand)]"
                     onClick={() => {
                       onClose()
-                      navigateToSettings(
-                        webSearchConfigurationIssue === 'chatbox-ai-sign-in' ? undefined : '/web-search'
-                      )
+                      navigateToSettings('/web-search')
                     }}
                   >
-                    {webSearchConfigurationIssue === 'chatbox-ai-sign-in'
-                      ? t('Sign in to Chatbox AI')
-                      : t('Open Web Search settings')}{' '}
+                    {t('Open Web Search settings')}{' '}
                     →
                   </UnstyledButton>
                 </Stack>

@@ -5,7 +5,6 @@ import { settings as getDefaultSettings, newConfigs } from '../defaults'
 import { getModel } from '../providers'
 import { ModelProviderEnum, ModelProviderType, type ProviderSettings, type Settings } from '../types'
 import type { ModelDependencies } from '../types/adapters'
-import type { SentryScope } from '../utils/sentry_adapter'
 import { openAIResponsesToolStrictMiddleware } from './openai-responses-tool-strict'
 
 type CallTools = NonNullable<LanguageModelV4CallOptions['tools']>
@@ -68,10 +67,6 @@ function createDependencies(reply: string): ModelDependencies {
     storage: {
       saveImage: vi.fn(),
       getImage: vi.fn(),
-    },
-    sentry: {
-      captureException: vi.fn(),
-      withScope: vi.fn((callback: (scope: SentryScope) => void) => callback({ setTag: vi.fn(), setExtra: vi.fn() })),
     },
     getRemoteConfig: vi.fn(() => ({})),
     platformType: 'desktop',

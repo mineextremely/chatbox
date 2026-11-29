@@ -1,6 +1,5 @@
 import type { LanguageModelV4CallOptions } from '@ai-sdk/provider'
 import type { ModelDependencies } from '@shared/types/adapters'
-import type { SentryScope } from '@shared/utils/sentry_adapter'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import AzureOpenAI from './azure'
 
@@ -19,15 +18,6 @@ function createDependencies(): ModelDependencies {
     storage: {
       saveImage: vi.fn(),
       getImage: vi.fn(),
-    },
-    sentry: {
-      captureException: vi.fn(),
-      withScope: vi.fn((callback: (scope: SentryScope) => void) =>
-        callback({
-          setTag: vi.fn(),
-          setExtra: vi.fn(),
-        })
-      ),
     },
     getRemoteConfig: vi.fn(),
     platformType: 'desktop',

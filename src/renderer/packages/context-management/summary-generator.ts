@@ -2,12 +2,14 @@ import { isExpectedGenerationError } from '@shared/models/error-classification'
 import type { Language, Message, ModelProvider, SessionSettings, Settings } from '@shared/types'
 import { createModel } from '@/adapters'
 import { languageNameMap } from '@/i18n/locales'
+import { getLogger } from '@/lib/utils'
 import { generateText } from '@/packages/model-calls'
 import { convertToModelMessages } from '@/packages/model-calls/message-utils'
 import * as promptFormat from '@/packages/prompts'
 import * as settingActions from '@/stores/settingActions'
 import { settingsStore } from '@/stores/settingsStore'
-import { reportError } from '@/utils/sentry'
+
+const log = getLogger('summary-generator')
 
 export interface SummaryGeneratorOptions {
   messages: Message[]
@@ -52,10 +54,7 @@ export async function generateSummary(options: SummaryGeneratorOptions): Promise
     return { success: true, summary: cleanedSummary }
   } catch (e: unknown) {
     if (!isExpectedGenerationError(e)) {
-      reportError(e, {
-        domain: 'ai-generation',
-        operation: 'generate_summary',
-      })
+      log.error('ai-generation/generate_summary failed', e)
     }
 
     return {
@@ -170,10 +169,7 @@ export async function generateSummaryWithStream(options: StreamingSummaryOptions
     return { success: true, summary: cleanedSummary }
   } catch (e: unknown) {
     if (!isExpectedGenerationError(e)) {
-      reportError(e, {
-        domain: 'ai-generation',
-        operation: 'generate_summary_stream',
-      })
+      log.error('ai-generation/generate_summary_stream failed', e)
     }
 
     return {

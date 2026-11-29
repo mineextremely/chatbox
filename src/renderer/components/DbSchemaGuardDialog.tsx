@@ -1,6 +1,5 @@
 import { Button, Modal, Progress, Stack, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
-import { buildChatboxUrl } from '@/packages/remote'
 import platform from '@/platform'
 import { useDbSchemaGuardStore } from '@/storage/db-schema-guard'
 import { installUpdate, useUpdateStore } from '@/stores/updateStore'
@@ -37,7 +36,7 @@ export default function DbSchemaGuardDialog() {
               'This version of Chatbox cannot read data created by a newer version. Your data is safe — update Chatbox to the latest version to continue.'
             )}
           </Text>
-          <UpdateAction language={i18n.language} />
+          <UpdateAction />
         </Stack>
       </Modal>
     )
@@ -82,7 +81,7 @@ export default function DbSchemaGuardDialog() {
   return null
 }
 
-function UpdateAction({ language }: { language: string }) {
+function UpdateAction() {
   const { t } = useTranslation()
   const status = useUpdateStore((s) => s.status)
   const progress = useUpdateStore((s) => s.progress)
@@ -91,17 +90,7 @@ function UpdateAction({ language }: { language: string }) {
   if (platform.type !== 'desktop' || !platform.checkForUpdate) {
     // Web is always served the latest build, so a mismatch there resolves with a
     // reload; other platforms fall back to the download page.
-    return (
-      <Stack gap="xs">
-        <Button onClick={() => window.location.reload()}>{t('Reload')}</Button>
-        <Button
-          variant="default"
-          onClick={() => platform.openLink(buildChatboxUrl(`/redirect_app/check_update/${language}`))}
-        >
-          {t('Check Update')}
-        </Button>
-      </Stack>
-    )
+    return <Button onClick={() => window.location.reload()}>{t('Reload')}</Button>
   }
 
   switch (status) {

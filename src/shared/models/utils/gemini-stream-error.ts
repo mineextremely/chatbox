@@ -159,9 +159,9 @@ export function shouldWrapGeminiErrorStream(url: string, response: Response): bo
   }
   // Scope to Google's streaming REST verb: mid-stream error frames only occur
   // there, and wrapping a non-streaming JSON body would needlessly buffer it
-  // until close. The verb alone identifies a Google streaming call — callers
-  // (chatboxAIFetch) are responsible for only routing their own gateway URLs here,
-  // so no gateway-path knowledge is duplicated in this layer.
+  // until close. The verb alone identifies a Google streaming call; URL
+  // construction is the caller's responsibility, so no gateway-path knowledge is
+  // duplicated in this layer.
   if (!url.includes(':streamGenerateContent')) {
     return false
   }
@@ -171,7 +171,7 @@ export function shouldWrapGeminiErrorStream(url: string, response: Response): bo
 }
 
 /**
- * If this is a ChatboxAI Google streaming response, return a Response whose body
+ * If this is a Google streaming response, return a Response whose body
  * throws ApiError when a mid-stream Google error SSE is observed.
  */
 export function maybeWrapGeminiErrorResponse(url: string, response: Response): Response {

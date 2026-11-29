@@ -121,8 +121,8 @@ const sampleFiles: MessageFile[] = [
 const sampleLinks: MessageLink[] = [
   {
     id: 'link-pricing',
-    title: 'Chatbox pricing research',
-    url: 'https://chatboxai.app/pricing',
+    title: 'Provider pricing research',
+    url: 'https://example.com/pricing',
     byteLength: 21_000,
     storageKey: 'storybook/pricing-page',
     tokenCalculatedAt: 0,
@@ -197,7 +197,7 @@ const conversationSession: Session = {
             toolName: 'web_search',
             toolCallId: 'tool-timeout',
             state: 'error',
-            args: { query: 'Chatbox provider status' },
+            args: { query: 'Provider status' },
             result: { error: 'Gateway timeout' },
           },
         ],

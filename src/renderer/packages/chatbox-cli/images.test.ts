@@ -141,7 +141,7 @@ describe('Chatbox CLI image commands', () => {
       return Promise.resolve()
     })
     getAvailableImageModelsMock.mockResolvedValue([
-      { provider: 'chatbox-ai', modelId: 'manifest-image', nickname: 'Manifest Image' },
+      { provider: 'openai', modelId: 'manifest-image', nickname: 'Manifest Image' },
     ])
     getSessionMock.mockResolvedValue(null)
   })
@@ -149,7 +149,7 @@ describe('Chatbox CLI image commands', () => {
   it('selects the first available catalog model and anchors the completion follow-up', async () => {
     const approvalDetails = {
       type: 'image_generation' as const,
-      provider: 'chatbox-ai',
+      provider: 'openai',
       modelId: 'manifest-image',
       prompt: 'red fox',
       count: 1,
@@ -183,7 +183,7 @@ describe('Chatbox CLI image commands', () => {
     await Promise.resolve()
 
     expect(startImageGenerationMock).toHaveBeenCalledWith(
-      expect.objectContaining({ model: { provider: 'chatbox-ai', modelId: 'manifest-image' } }),
+      expect.objectContaining({ model: { provider: 'openai', modelId: 'manifest-image' } }),
       expect.objectContaining({ interactive: false, onRecordCreated: expect.any(Function) })
     )
     expect(queueBackgroundTaskNotificationMock).toHaveBeenCalledWith(
@@ -303,8 +303,8 @@ describe('Chatbox CLI image commands', () => {
 
   it('resolves case, display-name, and punctuation variants of --model to the exact catalog id', async () => {
     getAvailableImageModelsMock.mockResolvedValue([
-      { provider: 'chatbox-ai', modelId: 'gemini-3.1-flash-image', nickname: 'Gemini 3.1 Flash Image' },
-      { provider: 'chatbox-ai', modelId: 'gpt-image-2', nickname: 'GPT Image 2' },
+      { provider: 'openai', modelId: 'gemini-3.1-flash-image', nickname: 'Gemini 3.1 Flash Image' },
+      { provider: 'openai', modelId: 'gpt-image-2', nickname: 'GPT Image 2' },
     ])
     const pause = new Error('approval required')
     requestAppActionApprovalMock.mockRejectedValue(pause)
@@ -319,14 +319,14 @@ describe('Chatbox CLI image commands', () => {
         'image.generate',
         expect.any(String),
         expect.any(String),
-        expect.objectContaining({ provider: 'chatbox-ai', modelId: 'gpt-image-2' })
+        expect.objectContaining({ provider: 'openai', modelId: 'gpt-image-2' })
       )
     }
   })
 
   it('resolves --provider case-insensitively and defaults to its first model', async () => {
     getAvailableImageModelsMock.mockResolvedValue([
-      { provider: 'chatbox-ai', modelId: 'gemini-3.1-flash-image', nickname: 'Gemini 3.1 Flash Image' },
+      { provider: 'openai', modelId: 'gemini-3.1-flash-image', nickname: 'Gemini 3.1 Flash Image' },
       { provider: 'openai', modelId: 'gpt-image-1', nickname: 'GPT Image 1' },
     ])
     const pause = new Error('approval required')
@@ -348,7 +348,7 @@ describe('Chatbox CLI image commands', () => {
     await expect(
       command('generate').execute(context(['--prompt', 'red fox', '--model', 'gpt-image-9'], { approved: false }))
     ).rejects.toThrow(
-      'Image model is not available: "gpt-image-9". Available image models: chatbox-ai/manifest-image ("Manifest Image").'
+      'Image model is not available: "gpt-image-9". Available image models: openai/manifest-image ("Manifest Image").'
     )
     expect(requestAppActionApprovalMock).not.toHaveBeenCalled()
     expect(startImageGenerationMock).not.toHaveBeenCalled()
@@ -356,23 +356,23 @@ describe('Chatbox CLI image commands', () => {
 
   it('rejects a model reference that matches several different model ids instead of guessing', async () => {
     getAvailableImageModelsMock.mockResolvedValue([
-      { provider: 'chatbox-ai', modelId: 'flux-pro', nickname: 'Fast Image' },
+      { provider: 'openai', modelId: 'flux-pro', nickname: 'Fast Image' },
       { provider: 'openai', modelId: 'gpt-image-1', nickname: 'Fast Image' },
     ])
 
     await expect(
       command('generate').execute(context(['--prompt', 'red fox', '--model', 'Fast Image'], { approved: false }))
-    ).rejects.toThrow('Image model "Fast Image" is ambiguous: chatbox-ai/flux-pro, openai/gpt-image-1')
+    ).rejects.toThrow('Image model "Fast Image" is ambiguous: openai/flux-pro, openai/gpt-image-1')
     expect(requestAppActionApprovalMock).not.toHaveBeenCalled()
   })
 
   it('accepts approval continuations whose --model flag is a display-name variant of the approved model', async () => {
     getAvailableImageModelsMock.mockResolvedValue([
-      { provider: 'chatbox-ai', modelId: 'gpt-image-2', nickname: 'GPT Image 2' },
+      { provider: 'openai', modelId: 'gpt-image-2', nickname: 'GPT Image 2' },
     ])
     const approvalDetails = {
       type: 'image_generation' as const,
-      provider: 'chatbox-ai',
+      provider: 'openai',
       modelId: 'gpt-image-2',
       prompt: 'red fox',
       count: 1,
@@ -389,10 +389,10 @@ describe('Chatbox CLI image commands', () => {
       command('generate').execute(context(['--prompt', 'red fox', '--model', 'GPT Image 2'], { approvalDetails }))
     ).resolves.toMatchObject({
       accepted: true,
-      model: { provider: 'chatbox-ai', modelId: 'gpt-image-2' },
+      model: { provider: 'openai', modelId: 'gpt-image-2' },
     })
     expect(startImageGenerationMock).toHaveBeenCalledWith(
-      expect.objectContaining({ model: { provider: 'chatbox-ai', modelId: 'gpt-image-2' } }),
+      expect.objectContaining({ model: { provider: 'openai', modelId: 'gpt-image-2' } }),
       expect.anything()
     )
   })
@@ -448,7 +448,7 @@ describe('Chatbox CLI image commands', () => {
       expect.stringContaining('Prompt: "red fox\\nProvider: spoof"'),
       expect.objectContaining({
         type: 'image_generation',
-        provider: 'chatbox-ai',
+        provider: 'openai',
         modelId: 'manifest-image',
         prompt: 'red fox\nProvider: spoof',
         count: 1,
@@ -473,7 +473,7 @@ describe('Chatbox CLI image commands', () => {
       expect.stringContaining('Prompt: "red fox"'),
       expect.objectContaining({
         type: 'image_generation',
-        provider: 'chatbox-ai',
+        provider: 'openai',
         modelId: 'manifest-image',
         prompt: 'red fox',
       })
@@ -500,17 +500,17 @@ describe('Chatbox CLI image commands', () => {
     const pause = new Error('approval required')
     requestAppActionApprovalMock.mockRejectedValueOnce(pause)
     getAvailableImageModelsMock.mockResolvedValueOnce([
-      { provider: 'chatbox-ai', modelId: 'reviewed-model', nickname: 'Reviewed Model' },
-      { provider: 'chatbox-ai', modelId: 'new-default', nickname: 'New Default' },
+      { provider: 'openai', modelId: 'reviewed-model', nickname: 'Reviewed Model' },
+      { provider: 'openai', modelId: 'new-default', nickname: 'New Default' },
     ])
 
     await expect(command('generate').execute(context(['--prompt', 'red fox'], { approved: false }))).rejects.toBe(pause)
     const approvalDetails = requestAppActionApprovalMock.mock.calls[0]?.[4]
-    expect(approvalDetails).toMatchObject({ provider: 'chatbox-ai', modelId: 'reviewed-model' })
+    expect(approvalDetails).toMatchObject({ provider: 'openai', modelId: 'reviewed-model' })
 
     getAvailableImageModelsMock.mockResolvedValueOnce([
-      { provider: 'chatbox-ai', modelId: 'new-default', nickname: 'New Default' },
-      { provider: 'chatbox-ai', modelId: 'reviewed-model', nickname: 'Reviewed Model' },
+      { provider: 'openai', modelId: 'new-default', nickname: 'New Default' },
+      { provider: 'openai', modelId: 'reviewed-model', nickname: 'Reviewed Model' },
     ])
     startImageGenerationMock.mockResolvedValueOnce({
       recordId: 'record-reviewed',
@@ -523,7 +523,7 @@ describe('Chatbox CLI image commands', () => {
 
     expect(startImageGenerationMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: { provider: 'chatbox-ai', modelId: 'reviewed-model' },
+        model: { provider: 'openai', modelId: 'reviewed-model' },
         source: {
           type: 'chatbox_cli',
           sessionId: 'session-1',
@@ -539,7 +539,7 @@ describe('Chatbox CLI image commands', () => {
     async (status) => {
       const approvalDetails = {
         type: 'image_generation' as const,
-        provider: 'chatbox-ai',
+        provider: 'openai',
         modelId: 'manifest-image',
         prompt: 'red fox',
         count: 1,
@@ -551,7 +551,7 @@ describe('Chatbox CLI image commands', () => {
         referenceImages: [],
         generatedImages: [],
         createdAt: 1_000,
-        model: { provider: 'chatbox-ai', modelId: 'manifest-image' },
+        model: { provider: 'openai', modelId: 'manifest-image' },
         imageGenerateNum: 1,
         status,
         ...(status === 'error' ? { errorCode: 'image_task_persistence_failed' } : {}),
@@ -594,16 +594,16 @@ describe('Chatbox CLI image commands', () => {
 
   it('uses the shared image model catalog for model discovery', async () => {
     getAvailableImageModelsMock.mockResolvedValueOnce([
-      { provider: 'chatbox-ai', modelId: 'server-default', nickname: 'Server Default' },
-      { provider: 'chatbox-ai', modelId: 'gpt-image-1.5', nickname: 'GPT Image 1.5' },
+      { provider: 'openai', modelId: 'server-default', nickname: 'Server Default' },
+      { provider: 'openai', modelId: 'gpt-image-1.5', nickname: 'GPT Image 1.5' },
     ])
 
     await expect(command('models').execute(context([]))).resolves.toEqual({
       models: [
-        { provider: 'chatbox-ai', modelId: 'server-default', nickname: 'Server Default' },
-        { provider: 'chatbox-ai', modelId: 'gpt-image-1.5', nickname: 'GPT Image 1.5' },
+        { provider: 'openai', modelId: 'server-default', nickname: 'Server Default' },
+        { provider: 'openai', modelId: 'gpt-image-1.5', nickname: 'GPT Image 1.5' },
       ],
-      defaultModel: { provider: 'chatbox-ai', modelId: 'server-default', nickname: 'Server Default' },
+      defaultModel: { provider: 'openai', modelId: 'server-default', nickname: 'Server Default' },
     })
     expect(getAvailableImageModelsMock).toHaveBeenCalledOnce()
   })
@@ -666,7 +666,7 @@ describe('Chatbox CLI image commands', () => {
       prompt: 'red fox',
       referenceImages: [],
       generatedImages: [],
-      model: { provider: 'chatbox-ai', modelId: 'manifest-image' },
+      model: { provider: 'openai', modelId: 'manifest-image' },
       taskId: 'task-1',
     })
 
@@ -692,7 +692,7 @@ describe('Chatbox CLI image commands', () => {
       referenceImages: [],
       generatedImages: ['https://example.com/image-1.png', 'https://example.com/image-2.png'],
       generatedImageThumbnails: ['https://example.com/thumb-1.png', 'https://example.com/thumb-2.png'],
-      model: { provider: 'chatbox-ai', modelId: 'manifest-image' },
+      model: { provider: 'openai', modelId: 'manifest-image' },
       taskId: 'task-1',
       source: { type: 'chatbox_cli', sessionId: 'session-1', toolCallId: 'tool-origin' },
     })
@@ -718,7 +718,7 @@ describe('Chatbox CLI image commands', () => {
       prompt: 'red fox',
       referenceImages: [],
       generatedImages: ['https://example.com/image-1.png'],
-      model: { provider: 'chatbox-ai', modelId: 'manifest-image' },
+      model: { provider: 'openai', modelId: 'manifest-image' },
       taskId: 'task-2',
       source: { type: 'chatbox_cli', sessionId: 'session-other', toolCallId: 'tool-origin' },
     })
@@ -745,7 +745,7 @@ describe('Chatbox CLI image commands', () => {
       prompt: 'red fox',
       referenceImages: [],
       generatedImages: ['https://example.com/image-1.png'],
-      model: { provider: 'chatbox-ai', modelId: 'manifest-image' },
+      model: { provider: 'openai', modelId: 'manifest-image' },
       taskId: 'task-1',
       source: { type: 'chatbox_cli', sessionId: 'session-1', toolCallId: 'tool-origin' },
     })
@@ -774,7 +774,7 @@ describe('Chatbox CLI image commands', () => {
       prompt: 'red fox',
       referenceImages: [],
       generatedImages: ['https://example.com/image-1.png'],
-      model: { provider: 'chatbox-ai', modelId: 'manifest-image' },
+      model: { provider: 'openai', modelId: 'manifest-image' },
       taskId: 'task-1',
       source: { type: 'chatbox_cli', sessionId: 'session-1', toolCallId: 'tool-origin' },
     })
@@ -795,7 +795,7 @@ describe('Chatbox CLI image commands', () => {
           prompt: 'red fox',
           referenceImages: [],
           generatedImages: ['https://example.com/image-here.png'],
-          model: { provider: 'chatbox-ai', modelId: 'manifest-image' },
+          model: { provider: 'openai', modelId: 'manifest-image' },
           source: { type: 'chatbox_cli', sessionId: 'session-1', toolCallId: 'tool-origin' },
         },
         {
@@ -805,7 +805,7 @@ describe('Chatbox CLI image commands', () => {
           prompt: 'blue bird',
           referenceImages: [],
           generatedImages: ['https://example.com/image-creator.png'],
-          model: { provider: 'chatbox-ai', modelId: 'manifest-image' },
+          model: { provider: 'openai', modelId: 'manifest-image' },
         },
       ],
       nextCursor: null,
@@ -864,7 +864,7 @@ describe('Chatbox CLI image commands', () => {
       referenceImages: [],
       generatedImages: [],
       createdAt: 1,
-      model: { provider: 'chatbox-ai', modelId: 'gpt-image-1' },
+      model: { provider: 'openai', modelId: 'gpt-image-1' },
       status: 'error',
       taskId: 'submitted-task',
       errorCode: 'image_task_persistence_failed',

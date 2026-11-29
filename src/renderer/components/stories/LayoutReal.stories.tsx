@@ -3,16 +3,13 @@ import { Box, Button, Group, Paper, Stack, Text } from '@mantine/core'
 import type { Session } from '@shared/types'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { IconCircleCheck, IconSettings } from '@tabler/icons-react'
-import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
 import { getDefaultStore } from 'jotai'
-import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { isFullscreenAtom, platformTypeAtom } from '@/hooks/useNeedRoomForWinControls'
 import { windowMaximizedAtom } from '@/hooks/useWindowMaximized'
 import platform from '@/platform'
-import { settingsStore } from '@/stores/settingsStore'
 import { uiStore } from '@/stores/uiStore'
 import { ScalableIcon } from '../common/ScalableIcon'
-import { MobileWebDownloadBanner, SidebarDesktopDownloadCard } from '../layout/DesktopDownloadReminder'
 import ExitFullscreenButton from '../layout/ExitFullscreenButton'
 import { Drawer, Modal } from '../layout/Overlay'
 import Page from '../layout/Page'
@@ -207,30 +204,6 @@ export const ExitFullscreenButtonState: StoryObj = {
   ),
 }
 
-export const DesktopDownloadReminderState: StoryObj = {
-  name: 'Desktop download reminder web prompt states',
-  parameters: {
-    uiInventoryTargets: ['src/renderer/components/layout/DesktopDownloadReminder'],
-  },
-  render: () => (
-    <StoryRouter>
-      <Stack gap="lg">
-        <SurfaceLabel
-          title="DesktopDownloadReminder"
-          description="Web-only app download prompts: the sidebar card at desktop widths and the strip under the header on small screens."
-        />
-        <WebPlatformFixture />
-        <Box w={240}>
-          <SidebarDesktopDownloadCard />
-        </Box>
-        <Paper withBorder radius="md" w={375} style={{ overflow: 'hidden' }}>
-          <MobileWebDownloadBanner />
-        </Paper>
-      </Stack>
-    </StoryRouter>
-  ),
-}
-
 function SeedLayoutAtoms({
   platformType,
   fullscreen,
@@ -251,52 +224,6 @@ function SeedLayoutAtoms({
       openSearchDialog: false,
     })
   }, [fullscreen, maximized, platformType])
-
-  return null
-}
-
-const storyRootRoute = createRootRoute({
-  component: () => <StoryRouteSlot />,
-})
-const storyRoute = createRoute({
-  getParentRoute: () => storyRootRoute,
-  path: '/',
-  component: () => <StoryRouteSlot />,
-})
-const storyRouter = createRouter({
-  routeTree: storyRootRoute.addChildren([storyRoute]),
-  history: createMemoryHistory({ initialEntries: ['/'] }),
-})
-const StoryRouteContext = createContext<ReactNode>(null)
-
-function StoryRouter({ children }: { children: ReactNode }) {
-  return (
-    <StoryRouteContext.Provider value={children}>
-      <RouterProvider router={storyRouter} />
-    </StoryRouteContext.Provider>
-  )
-}
-
-function StoryRouteSlot() {
-  return <>{useContext(StoryRouteContext)}</>
-}
-
-function WebPlatformFixture() {
-  useEffect(() => {
-    const originalType = platform.type
-    const originalOpenLink = platform.openLink
-    platform.type = 'web'
-    platform.openLink = async () => undefined
-    settingsStore.setState((state) => ({
-      ...state,
-      chatboxAIDesktopPromptDismissed: false,
-    }))
-
-    return () => {
-      platform.type = originalType
-      platform.openLink = originalOpenLink
-    }
-  }, [])
 
   return null
 }

@@ -22,7 +22,6 @@ class TestModel extends AbstractAISDKModel {
     super({ model: { modelId: 'test', type: 'chat' }, stream }, {
       request: { apiRequest: vi.fn(), fetchWithOptions: vi.fn() },
       storage: { saveImage: vi.fn(), getImage: vi.fn() },
-      sentry: { captureException: vi.fn(), withScope: vi.fn() },
       getRemoteConfig: vi.fn(),
       platformType,
     } satisfies ModelDependencies)

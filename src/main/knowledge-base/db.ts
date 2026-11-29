@@ -3,7 +3,6 @@ import path from 'node:path'
 import type { Client } from '@libsql/client'
 import { LibSQLVector } from '@mastra/libsql'
 import { app } from 'electron'
-import { sentry } from '../adapters/sentry'
 import { getLogger } from '../util'
 
 const log = getLogger('knowledge-base:db')
@@ -121,13 +120,7 @@ export async function initializeDatabase() {
     await cleanupProcessingFiles()
   } catch (error) {
     log.error('[DB] Failed to initialize database system:', error)
-    sentry.withScope((scope) => {
-      scope.setTag('component', 'knowledge-base-db')
-      scope.setTag('operation', 'vector_store_initialization')
-      scope.setTag('arch', process.arch)
-      scope.setExtra('dbPath', dbPath)
-      sentry.captureException(error)
-    })
+    log.error('knowledge-base-db/vector_store_initialization failed', { dbPath, arch: process.arch }, error)
     throw error
   }
 }
@@ -165,12 +158,7 @@ export function parseSQLiteTimestamp(sqliteTimestamp: string): number {
     return timestamp
   } catch (error) {
     log.error(`[DB] Failed to parse SQLite timestamp: ${sqliteTimestamp}`, error)
-    sentry.withScope((scope) => {
-      scope.setTag('component', 'knowledge-base-db')
-      scope.setTag('operation', 'timestamp_parsing')
-      scope.setExtra('sqliteTimestamp', sqliteTimestamp)
-      sentry.captureException(error)
-    })
+    log.error('knowledge-base-db/timestamp_parsing failed', { sqliteTimestamp }, error)
     // Return current timestamp as fallback
     return Date.now()
   }
@@ -199,22 +187,12 @@ export async function withTransaction<T>(
       log.debug(`[DB] Transaction ${transactionId} rolled back`)
     } catch (rollbackError) {
       log.error(`[DB] Failed to rollback transaction ${transactionId}:`, rollbackError)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-db')
-        scope.setTag('operation', 'transaction_rollback')
-        scope.setExtra('transactionId', transactionId)
-        sentry.captureException(rollbackError)
-      })
+      log.error('knowledge-base-db/transaction_rollback failed', { transactionId }, rollbackError)
     }
 
-    // Report transaction failures to Sentry for critical operations
+    // Report transaction failures for critical operations
     if (options?.shouldReportError?.(error) ?? true) {
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-db')
-        scope.setTag('operation', 'transaction_failure')
-        scope.setExtra('transactionId', transactionId)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-db/transaction_failure failed', { transactionId }, error)
     }
 
     throw error
@@ -235,11 +213,7 @@ async function cleanupProcessingFiles() {
     }
   } catch (err) {
     log.error('[DB] Failed to cleanup processing files:', err)
-    sentry.withScope((scope) => {
-      scope.setTag('component', 'knowledge-base-db')
-      scope.setTag('operation', 'cleanup_processing_files')
-      sentry.captureException(err)
-    })
+    log.error('knowledge-base-db/cleanup_processing_files failed', err)
   }
 }
 

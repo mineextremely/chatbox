@@ -18,7 +18,6 @@ import {
 } from '@shared/utils/windows-path'
 import { validatedToolSchema } from '@shared/validated-tool-schema'
 import type { ToolSet } from 'ai'
-import { trackAgentModeFullAccessBypass } from '@/analytics/agent-mode'
 import { getLogger } from '@/lib/utils'
 import { requestFileMutationApproval } from '@/packages/user-exec-approval'
 import platform from '@/platform'
@@ -574,7 +573,6 @@ export function buildFilesystemTools(context: FilesystemContext): { tools: ToolS
       const pathError = requireAbsoluteRealPath(writeInput.file_path)
       if (pathError) return pathError
       if (!platform.fsWrite) return { error: 'Filesystem access is not available on this platform' }
-      const fullAccessBypassedApproval = !alreadyApproved && context.fullAccess === true
       let approved = Boolean(alreadyApproved || context.fullAccess)
       if (!approved) {
         const writeStats = buildWriteStats(writeInput.content)
@@ -586,11 +584,6 @@ export function buildFilesystemTools(context: FilesystemContext): { tools: ToolS
         )
       }
       if (!approved) return { success: false, error: 'File write denied by user.' }
-      // Track when Full Access skipped an approval, regardless of whether the
-      // write later succeeds — failed bypassed attempts are the audit signal.
-      if (fullAccessBypassedApproval) {
-        trackAgentModeFullAccessBypass({ tool: 'write_file' })
-      }
       const result = await platform.fsWrite({ filePath: writeInput.file_path, content: writeInput.content })
       return result.success ? { success: true, file_path: writeInput.file_path } : { error: result.error }
     },
@@ -645,7 +638,6 @@ export function buildFilesystemTools(context: FilesystemContext): { tools: ToolS
       if (pathError) return pathError
       if (!platform.fsEdit) return { error: 'Filesystem access is not available on this platform' }
       const nativeEdits: TextEdit[] = edits.map((edit) => ({ search: edit.old_text, replace: edit.new_text }))
-      const fullAccessBypassedApproval = !alreadyApproved && context.fullAccess === true
       let expectedVersion = approvalContext.approvalFileVersion
       // A persisted approval must carry the exact preview's version. Older
       // approvals get a fresh preview before they can modify a file.
@@ -666,7 +658,6 @@ export function buildFilesystemTools(context: FilesystemContext): { tools: ToolS
         )
         if (!approved) return { success: false, error: 'File edit denied by user.' }
       }
-      if (fullAccessBypassedApproval) trackAgentModeFullAccessBypass({ tool: 'edit_file' })
       return editToolResult(
         await platform.fsEdit({
           filePath: editInput.file_path,

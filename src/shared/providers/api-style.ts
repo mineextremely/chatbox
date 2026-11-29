@@ -2,8 +2,8 @@ import { type ModelProvider, ModelProviderEnum, ModelProviderType, type Provider
 import { applyGitHubCopilotModelMetadata } from './definitions/github-copilot-routing'
 
 /**
- * Maps a provider's type (its API family) to the model API style. ChatboxAI, custom
- * providers, and built-in proxy providers (e.g. github-copilot) carry no reasoning
+ * Maps a provider's type (its API family) to the model API style. Custom
+ * providers and built-in proxy providers (e.g. github-copilot) carry no reasoning
  * semantics in their provider id, so reasoning-control support is judged by API style
  * (derived from the provider type) + model id.
  *

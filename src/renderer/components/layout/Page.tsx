@@ -9,7 +9,6 @@ import { useUIStore } from '@/stores/uiStore'
 import Divider from '../common/Divider'
 import { ICON_SIZE, IconButton } from '../common/IconButton'
 import { TitleBarContent } from './AppTitleBar'
-import { MobileWebDownloadBanner } from './DesktopDownloadReminder'
 import { useTitleBarOverlayRoot } from './title-bar-overlay'
 import WindowControls from './WindowControls'
 
@@ -103,12 +102,7 @@ export const PageHeader: FC<PageHeaderProps> = ({ title, left, right, overlay })
 
   if (overlay) {
     return (
-      <div className="chatbox-title-bar-overlay pointer-events-none absolute inset-x-0 top-0 z-20">
-        {row}
-        <div className="pointer-events-auto">
-          <MobileWebDownloadBanner />
-        </div>
-      </div>
+      <div className="chatbox-title-bar-overlay pointer-events-none absolute inset-x-0 top-0 z-20">{row}</div>
     )
   }
 
@@ -116,7 +110,6 @@ export const PageHeader: FC<PageHeaderProps> = ({ title, left, right, overlay })
     <>
       {row}
       <Divider className="chatbox-title-bar-divider" />
-      <MobileWebDownloadBanner />
     </>
   )
 }

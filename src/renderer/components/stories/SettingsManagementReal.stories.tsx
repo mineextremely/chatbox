@@ -41,11 +41,6 @@ const providerModels = [
 
 const providers: ProviderBaseInfo[] = [
   {
-    id: ModelProviderEnum.ChatboxAI,
-    name: 'Chatbox AI',
-    type: ModelProviderType.ChatboxAI,
-  },
-  {
     id: ModelProviderEnum.OpenAI,
     name: 'OpenAI',
     type: ModelProviderType.OpenAI,

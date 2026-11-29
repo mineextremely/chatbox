@@ -27,14 +27,13 @@ export async function loadProviderImageModels(
         capabilities: model.capabilities,
       }))
     } catch {
-      // Fall through to the Chatbox manifest when OpenRouter is unreachable.
+      // Fall through to the provider manifest when OpenRouter is unreachable.
     }
   }
 
   const manifest = await getModelManifest({
     aiProvider: provider,
     language: options.language,
-    licenseKey: provider === ModelProviderEnum.ChatboxAI ? options.licenseKey : undefined,
   })
   return manifest.imageModels.map((model) => ({
     modelId: model.modelId,

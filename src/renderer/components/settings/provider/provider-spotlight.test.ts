@@ -32,7 +32,7 @@ describe('Provider Spotlight and List integration', () => {
     }
 
     const moreProviders = allProviders.filter(
-      (p) => !FEATURED_PROVIDER_IDS.includes(p.id as ModelProviderEnum) && p.id !== ModelProviderEnum.ChatboxAI
+      (p) => !FEATURED_PROVIDER_IDS.includes(p.id as ModelProviderEnum)
     )
 
     const moreProviderIds = moreProviders.map((p) => p.id)

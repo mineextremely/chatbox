@@ -8,7 +8,6 @@ import type { SessionSettings, Settings } from '../../types'
 import { ModelProviderEnum } from '../../types'
 import type { ModelDependencies } from '../../types/adapters'
 import { getReasoningProviderOptions, resolveReasoningReplayPolicy } from '../../utils/reasoning-control'
-import type { SentryScope } from '../../utils/sentry_adapter'
 import CustomClaude from './models/custom-claude'
 import CustomGemini from './models/custom-gemini'
 import OpenAI from './models/openai'
@@ -22,10 +21,6 @@ import {
 } from './opencode-shared'
 import { OPENCODE_ZEN_API_HOST } from './opencode-zen'
 
-const mockScope: SentryScope = {
-  setTag: vi.fn(),
-  setExtra: vi.fn(),
-}
 
 function createDependencies(): ModelDependencies {
   return {
@@ -36,10 +31,6 @@ function createDependencies(): ModelDependencies {
     storage: {
       saveImage: vi.fn(),
       getImage: vi.fn(),
-    },
-    sentry: {
-      captureException: vi.fn(),
-      withScope: vi.fn((callback: (scope: SentryScope) => void) => callback(mockScope)),
     },
     getRemoteConfig: vi.fn(),
     platformType: 'desktop',
@@ -168,8 +159,8 @@ describe('OpenCode session header helpers', () => {
     expect(buildOpenCodeSessionHeaders('session-1')).toEqual({
       [OPENCODE_SESSION_HEADER]: 'session-1',
     })
-    expect(mergeOpenCodeSessionHeaders({ 'X-Title': 'Chatbox AI' }, 'session-2')).toEqual({
-      'X-Title': 'Chatbox AI',
+    expect(mergeOpenCodeSessionHeaders({ 'X-Test': 'value' }, 'session-2')).toEqual({
+      'X-Test': 'value',
       [OPENCODE_SESSION_HEADER]: 'session-2',
     })
   })

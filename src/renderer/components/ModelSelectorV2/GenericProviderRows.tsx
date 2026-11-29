@@ -1,10 +1,8 @@
 import type { ProviderModelInfo } from '@shared/types'
-import { ModelProviderEnum } from '@shared/types'
 import clsx from 'clsx'
 import { useTranslation } from 'react-i18next'
 import { GLASS_BAR_CLASS } from '@/lib/glass-surface'
-import { modelMatchesSearch } from './chatboxCatalog'
-import { groupFavorites } from './helpers'
+import { groupFavorites, modelMatchesSearch } from './helpers'
 import { ModelRow } from './ModelRow'
 import { ProviderRowHeader } from './ProviderRowHeader'
 import type { DetailModel, FavoriteModel, FilteredProvider } from './types'
@@ -32,7 +30,6 @@ function ByokSectionDivider({ mobile }: { mobile: boolean }) {
 
 export function GenericProviderRows({
   favoriteOnly,
-  hasChatboxCatalog,
   favoritedModels,
   genericProviders,
   collapsedProviders,
@@ -52,7 +49,6 @@ export function GenericProviderRows({
   onDisabledSelect,
 }: {
   favoriteOnly: boolean
-  hasChatboxCatalog: boolean
   favoritedModels?: FavoriteModel[]
   genericProviders: FilteredProvider[]
   collapsedProviders: Record<string, boolean>
@@ -67,7 +63,7 @@ export function GenericProviderRows({
   onSelect: (providerId: string, modelId: string) => void
   onToggleFavorite: (providerId: string, modelId: string) => void
   onShowMobileDetail: (detail: DetailModel) => void
-  onDesktopDetailOpen: (key: string, detail: DetailModel, pricingLink: string | undefined, anchor: HTMLElement) => void
+  onDesktopDetailOpen: (key: string, detail: DetailModel, anchor: HTMLElement) => void
   onDesktopDetailClose: () => void
   onDisabledSelect: (modelId: string) => void
 }) {
@@ -77,7 +73,7 @@ export function GenericProviderRows({
   let byokDividerShown = false
   const rows = source.map(([_providerId, group]) => {
     const provider = favoriteOnly ? group.provider : (group.provider as FilteredProvider)
-    if (!provider || (hasChatboxCatalog && provider.id === ModelProviderEnum.ChatboxAI)) return null
+    if (!provider) return null
     const collapsed = collapsedProviders[provider.id] || false
     const models = favoriteOnly
       ? group.models
@@ -91,7 +87,7 @@ export function GenericProviderRows({
           })
       : (provider as FilteredProvider).models || []
     if (models.length === 0) return null
-    const showByokDivider = !favoriteOnly && provider.id !== ModelProviderEnum.ChatboxAI && !byokDividerShown
+    const showByokDivider = !favoriteOnly && !byokDividerShown
     if (showByokDivider) byokDividerShown = true
     return (
       <div key={provider.id}>
@@ -125,7 +121,7 @@ export function GenericProviderRows({
                 onSelect={() => onSelect(provider.id, model.modelId)}
                 onFavorite={() => onToggleFavorite(provider.id, model.modelId)}
                 onShowDetail={() => onShowMobileDetail(detail)}
-                onDesktopDetailOpen={(anchor) => onDesktopDetailOpen(detailKey, detail, undefined, anchor)}
+                onDesktopDetailOpen={(anchor) => onDesktopDetailOpen(detailKey, detail, anchor)}
                 onDesktopDetailClose={onDesktopDetailClose}
                 onDisabledSelect={() => onDisabledSelect(detail.modelId)}
               />

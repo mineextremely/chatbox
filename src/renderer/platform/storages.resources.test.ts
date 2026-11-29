@@ -3,7 +3,6 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { openNodeSessionRowDatabase } from '../../../packages/chatbox-core/src/persistence/node-sqlite.test-support'
 
 vi.mock('.', () => ({ default: { isDesktopLike: false, type: 'mobile' } }))
-vi.mock('@/utils/sentry', () => ({ reportError: vi.fn() }))
 
 import { __test__ } from './storages'
 

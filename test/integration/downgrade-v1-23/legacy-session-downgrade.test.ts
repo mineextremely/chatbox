@@ -29,7 +29,6 @@ vi.mock('@/platform', () => {
     },
   }
 })
-vi.mock('@/utils/sentry', () => ({ reportError: vi.fn() }))
 
 import { CurrentSessionRepository } from '@/adapters/CurrentSessionRepository'
 import { IndexedDBStorage, MobileSQLiteStorage } from '@/platform/storages'

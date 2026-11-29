@@ -35,8 +35,8 @@ describe('Message header', () => {
       name: 'OpenAI',
       meta: { model: 'GPT-4o nick' },
     })
-    expect(getMessageHeader({ model: 'Chatbox AI 4' }, on)).toMatchObject({
-      name: 'Chatbox AI 4',
+    expect(getMessageHeader({ model: 'Legacy Provider 4' }, on)).toMatchObject({
+      name: 'Legacy Provider 4',
       meta: { model: undefined },
     })
     expect(getMessageHeader({}, on).name).toBe('Assistant')

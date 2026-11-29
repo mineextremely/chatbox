@@ -3,7 +3,6 @@ import {
   AIProviderNoImplementedPaintError,
   ApiError,
   BaseError,
-  ChatboxAIAPIError,
   ModelProviderNotFoundError,
   NetworkError,
   OCRError,
@@ -33,7 +32,6 @@ export function isExpectedGenerationError(error: unknown): boolean {
   return (
     error instanceof ApiError ||
     error instanceof NetworkError ||
-    error instanceof ChatboxAIAPIError ||
     error instanceof AIProviderNoImplementedPaintError ||
     error instanceof ModelProviderNotFoundError ||
     APICallError.isInstance(error) ||

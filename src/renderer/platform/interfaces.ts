@@ -3,7 +3,6 @@ import type { FileEditRequest, FileEditResult } from '@shared/file-edits'
 
 import type { SessionRowStorePort } from '@chatbox/core/ports'
 import type { LocalMemoryScanResult } from '@shared/agent-persona/memory-import'
-import type { AnalyticsEventParams } from '@shared/analytics'
 import type {
   BuiltInBrowserRequest,
   BuiltInBrowserResults,
@@ -133,11 +132,6 @@ export interface Platform extends Storage {
   setStoreBlob(key: string, value: string): Promise<void>
   delStoreBlob(key: string): Promise<void>
   listStoreBlobKeys(): Promise<string[]>
-
-  // 追踪
-
-  initTracking(): Promise<void> | void
-  trackingEvent(name: string, params: AnalyticsEventParams): Promise<void> | void
 
   // 通知
   shouldShowAboutDialogWhenStartUp(): Promise<boolean>

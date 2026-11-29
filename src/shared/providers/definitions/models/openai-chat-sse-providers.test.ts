@@ -1,6 +1,5 @@
 import type { LanguageModelV4, LanguageModelV4CallOptions, LanguageModelV4StreamPart } from '@ai-sdk/provider'
 import type { ModelDependencies } from '@shared/types/adapters'
-import type { SentryScope } from '@shared/utils/sentry_adapter'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import AzureOpenAI from './azure'
 import MistralAI from './mistral-ai'
@@ -45,15 +44,6 @@ function createDependencies(): ModelDependencies {
     storage: {
       saveImage: vi.fn(),
       getImage: vi.fn(),
-    },
-    sentry: {
-      captureException: vi.fn(),
-      withScope: vi.fn((callback: (scope: SentryScope) => void) =>
-        callback({
-          setTag: vi.fn(),
-          setExtra: vi.fn(),
-        })
-      ),
     },
     getRemoteConfig: vi.fn(),
     platformType: 'desktop',
@@ -146,7 +136,6 @@ describe('first-class OpenAI Chat SSE providers', () => {
     const [input, init] = customFetch.mock.calls[0]
     expect(String(input)).toBe('https://openrouter.ai/api/v1/chat/completions')
     expect(new Headers(init?.headers).get('authorization')).toBe('Bearer test-key')
-    expect(new Headers(init?.headers).get('http-referer')).toBe('https://chatboxai.app')
     expect(JSON.parse(String(init?.body))).toMatchObject({ stream: true })
     expect(init?.signal).toBe(abortController.signal)
   })

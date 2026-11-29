@@ -8,14 +8,14 @@ export function buildChatboxCliToolSet(options: ChatboxCliOptions = {}) {
 
   const chatbox_cli: ToolSet[string] = {
     description:
-      'Run a controlled virtual Chatbox CLI command (not a shell) for account, read-only settings, conversation ' +
-      'history, and background image generation. Usage rules are under Chatbox Virtual CLI.',
+      'Run a controlled virtual Chatbox CLI command (not a shell) for read-only settings, conversation history, ' +
+      'and background image generation. Usage rules are under Chatbox Virtual CLI.',
     inputSchema: validatedToolSchema({
       type: 'object',
       properties: {
         command: {
           type: 'string',
-          description: 'Legacy CLI-style command string, e.g. "chatbox account status".',
+          description: 'Legacy CLI-style command string, e.g. "chatbox settings list".',
         },
         argv: {
           type: 'array',

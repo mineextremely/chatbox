@@ -1,7 +1,6 @@
 import { ipcMain } from 'electron'
 import type { FileMeta } from 'src/shared/types'
 import { KNOWLEDGE_BASE_MAX_FILE_SIZE } from '../../shared/knowledge-base'
-import { sentry } from '../adapters/sentry'
 import { getLogger } from '../util'
 import { getDatabase, getVectorStore, parseSQLiteTimestamp, withTransaction } from './db'
 import { isExpectedKnowledgeBaseFileStateError } from './error-reporting'
@@ -29,15 +28,7 @@ function reportKnowledgeBaseFileActionError(
   }
 
   log.error(context.logMessage, error)
-  sentry.withScope((scope) => {
-    scope.setTag('component', 'knowledge-base-ipc')
-    scope.setTag('operation', context.operation)
-    scope.setExtra('fileId', context.fileId)
-    for (const [key, value] of Object.entries(context.extras ?? {})) {
-      scope.setExtra(key, value)
-    }
-    sentry.captureException(error)
-  })
+  log.error(`knowledge-base-ipc/${context.operation} failed`, { fileId: context.fileId }, error)
 }
 
 // Store active MinerU parsing tasks for cancellation support
@@ -64,11 +55,7 @@ export function registerKnowledgeBaseHandlers() {
       }))
     } catch (error: unknown) {
       log.error('ipcMain: kb:list failed', error)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-ipc')
-        scope.setTag('operation', 'kb_list')
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-ipc/kb_list failed', error)
       throw error
     }
   })
@@ -90,7 +77,7 @@ export function registerKnowledgeBaseHandlers() {
         rerankModel: string
         visionModel?: string
         documentParser?: { type: string; mineru?: { apiToken: string } }
-        providerMode?: 'chatbox-ai' | 'custom'
+        providerMode?: 'custom'
       }
     ) => {
       try {
@@ -129,16 +116,7 @@ export function registerKnowledgeBaseHandlers() {
         return { id, name: name.trim() }
       } catch (error: unknown) {
         log.error(`ipcMain: kb:create failed for name=${name}`, error)
-        sentry.withScope((scope) => {
-          scope.setTag('component', 'knowledge-base-ipc')
-          scope.setTag('operation', 'kb_create')
-          scope.setExtra('name', name)
-          scope.setExtra('embeddingModel', embeddingModel)
-          scope.setExtra('rerankModel', rerankModel)
-          scope.setExtra('visionModel', visionModel)
-          scope.setExtra('documentParser', documentParser?.type)
-          sentry.captureException(error)
-        })
+        log.error('knowledge-base-ipc/kb_create failed', { name, embeddingModel, rerankModel, visionModel, documentParser: documentParser?.type }, error)
         throw error
       }
     }
@@ -190,15 +168,7 @@ export function registerKnowledgeBaseHandlers() {
         return rs.rowsAffected
       } catch (error: unknown) {
         log.error(`ipcMain: kb:update failed for id=${id}`, error)
-        sentry.withScope((scope) => {
-          scope.setTag('component', 'knowledge-base-ipc')
-          scope.setTag('operation', 'kb_update')
-          scope.setExtra('kbId', id)
-          scope.setExtra('name', name)
-          scope.setExtra('rerankModel', rerankModel)
-          scope.setExtra('visionModel', visionModel)
-          sentry.captureException(error)
-        })
+        log.error('knowledge-base-ipc/kb_update failed', { kbId: id, name, rerankModel, visionModel }, error)
         throw error
       }
     }
@@ -244,12 +214,7 @@ export function registerKnowledgeBaseHandlers() {
       return { success: true }
     } catch (error: unknown) {
       log.error(`ipcMain: kb:delete failed for kbId=${kbId}`, error)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-ipc')
-        scope.setTag('operation', 'kb_delete')
-        scope.setExtra('kbId', kbId)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-ipc/kb_delete failed', { kbId }, error)
       return { success: false, error: error instanceof Error ? error.message : String(error) }
     }
   })
@@ -285,12 +250,7 @@ export function registerKnowledgeBaseHandlers() {
       }))
     } catch (error: unknown) {
       log.error(`ipcMain: kb:file:list failed for kbId=${kbId}`, error)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-ipc')
-        scope.setTag('operation', 'file_list')
-        scope.setExtra('kbId', kbId)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-ipc/file_list failed', { kbId }, error)
       throw error
     }
   })
@@ -311,12 +271,7 @@ export function registerKnowledgeBaseHandlers() {
       return rs.rows[0].count as number
     } catch (error: unknown) {
       log.error(`ipcMain: kb:file:count failed for kbId=${kbId}`, error)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-ipc')
-        scope.setTag('operation', 'file_count')
-        scope.setExtra('kbId', kbId)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-ipc/file_count failed', { kbId }, error)
       throw error
     }
   })
@@ -354,14 +309,7 @@ export function registerKnowledgeBaseHandlers() {
       }))
     } catch (error: unknown) {
       log.error(`ipcMain: kb:file:list-paginated failed for kbId=${kbId}`, error)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-ipc')
-        scope.setTag('operation', 'file_list_paginated')
-        scope.setExtra('kbId', kbId)
-        scope.setExtra('offset', offset)
-        scope.setExtra('limit', limit)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-ipc/file_list_paginated failed', { kbId, offset, limit }, error)
       throw error
     }
   })
@@ -400,13 +348,7 @@ export function registerKnowledgeBaseHandlers() {
       }))
     } catch (error: unknown) {
       log.error(`ipcMain: kb:file:get-metas failed for kbId=${kbId}`, error)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-ipc')
-        scope.setTag('operation', 'file_get_metas')
-        scope.setExtra('kbId', kbId)
-        scope.setExtra('fileIdsCount', fileIds?.length || 0)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-ipc/file_get_metas failed', { kbId, fileIdsCount: fileIds?.length || 0 }, error)
       throw error
     }
   })
@@ -430,13 +372,7 @@ export function registerKnowledgeBaseHandlers() {
         return await readChunks(kbId, chunks)
       } catch (error: unknown) {
         log.error(`ipcMain: kb:file:read-chunks failed for kbId=${kbId}`, error)
-        sentry.withScope((scope) => {
-          scope.setTag('component', 'knowledge-base-ipc')
-          scope.setTag('operation', 'file_read_chunks')
-          scope.setExtra('kbId', kbId)
-          scope.setExtra('chunksCount', chunks?.length || 0)
-          sentry.captureException(error)
-        })
+        log.error('knowledge-base-ipc/file_read_chunks failed', { kbId, chunksCount: chunks?.length || 0 }, error)
         throw error
       }
     }
@@ -484,15 +420,7 @@ export function registerKnowledgeBaseHandlers() {
       }
     } catch (error: unknown) {
       log.error(`ipcMain: kb:file:upload failed for kbId=${kbId}, filename=${file?.name}`, error)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-ipc')
-        scope.setTag('operation', 'file_upload')
-        scope.setExtra('kbId', kbId)
-        scope.setExtra('filename', file?.name)
-        scope.setExtra('fileSize', file?.size)
-        scope.setExtra('mimeType', file?.type)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-ipc/file_upload failed', { kbId, filename: file?.name, fileSize: file?.size, mimeType: file?.type }, error)
       throw error
     }
   })
@@ -515,21 +443,15 @@ export function registerKnowledgeBaseHandlers() {
       return await searchKnowledgeBase(kbId, query.trim())
     } catch (error: unknown) {
       log.error(`ipcMain: kb:search failed for kbId=${kbId}, query=${query}`, error)
-      sentry.withScope((scope) => {
-        scope.setTag('component', 'knowledge-base-ipc')
-        scope.setTag('operation', 'search')
-        scope.setExtra('kbId', kbId)
-        scope.setExtra('queryLength', query?.length || 0)
-        sentry.captureException(error)
-      })
+      log.error('knowledge-base-ipc/search failed', { kbId, queryLength: query?.length || 0 }, error)
       throw error
     }
   })
 
   // Retry failed files
-  ipcMain.handle('kb:file:retry', async (_event, fileId: number, useRemoteParsing = false) => {
+  ipcMain.handle('kb:file:retry', async (_event, fileId: number) => {
     try {
-      log.debug(`ipcMain: kb:file:retry, fileId=${fileId}, useRemoteParsing=${useRemoteParsing}`)
+      log.debug(`ipcMain: kb:file:retry, fileId=${fileId}`)
 
       if (!fileId || fileId <= 0) {
         throw new Error('Invalid file ID')
@@ -549,14 +471,14 @@ export function registerKnowledgeBaseHandlers() {
         throw new Error('Only failed files can be retried')
       }
 
-      // Reset file status to pending for reprocessing, also set use_remote_parsing flag
+      // Reset file status to pending for reprocessing
       await db.execute({
-        sql: 'UPDATE kb_file SET status = ?, error = NULL, chunk_count = 0, total_chunks = 0, processing_started_at = NULL, use_remote_parsing = ? WHERE id = ?',
-        args: ['pending', useRemoteParsing ? 1 : 0, fileId],
+        sql: 'UPDATE kb_file SET status = ?, error = NULL, chunk_count = 0, total_chunks = 0, processing_started_at = NULL, use_remote_parsing = 0 WHERE id = ?',
+        args: ['pending', fileId],
       })
 
       log.info(
-        `[IPC] File retry request created: ${file.filename} (id=${fileId}, useRemoteParsing=${useRemoteParsing})`
+        `[IPC] File retry request created: ${file.filename} (id=${fileId})`
       )
       return { success: true }
     } catch (error: unknown) {
@@ -564,7 +486,6 @@ export function registerKnowledgeBaseHandlers() {
         logMessage: `ipcMain: kb:file:retry failed for fileId=${fileId}`,
         operation: 'file_retry',
         fileId,
-        extras: { useRemoteParsing },
       })
       throw error
     }
@@ -705,13 +626,7 @@ export function registerKnowledgeBaseHandlers() {
           } catch (vectorDeleteErr: unknown) {
             log.error(`[IPC] Failed to delete vectors: fileId=${fileId}`, vectorDeleteErr)
             // Continue with file record deletion even if vector deletion fails
-            sentry.withScope((scope) => {
-              scope.setTag('component', 'knowledge-base-ipc')
-              scope.setTag('operation', 'file_delete_vectors')
-              scope.setExtra('fileId', fileId)
-              scope.setExtra('indexName', indexName)
-              sentry.captureException(vectorDeleteErr)
-            })
+            log.error('knowledge-base-ipc/file_delete_vectors failed', { fileId, indexName }, vectorDeleteErr)
           }
 
           // Delete file record
@@ -813,13 +728,7 @@ export function registerKnowledgeBaseHandlers() {
         }
 
         log.error('ipcMain: parser:parse-file-with-mineru failed', error)
-        sentry.withScope((scope) => {
-          scope.setTag('component', 'knowledge-base-ipc')
-          scope.setTag('operation', 'parse_file_with_mineru')
-          scope.setExtra('filename', params?.filename)
-          scope.setExtra('mimeType', params?.mimeType)
-          sentry.captureException(error)
-        })
+        log.error('knowledge-base-ipc/parse_file_with_mineru failed', { filename: params?.filename, mimeType: params?.mimeType }, error)
         return { success: false, error: error instanceof Error ? error.message : String(error) }
       }
     }

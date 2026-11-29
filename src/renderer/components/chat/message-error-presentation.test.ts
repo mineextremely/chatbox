@@ -1,4 +1,4 @@
-import { ChatboxAIAPIError, MESSAGE_ERROR_CODES } from '@shared/models/errors'
+import { MESSAGE_ERROR_CODES } from '@shared/models/errors'
 import type { Message } from '@shared/types'
 import { describe, expect, it } from 'vitest'
 import { resolveMessageErrorPresentation } from './message-error-presentation'
@@ -14,69 +14,21 @@ function message(overrides: Partial<Message>): Message {
 }
 
 describe('resolveMessageErrorPresentation', () => {
-  it.each([20003, 20004])('routes Chatbox AI license error %s to account guidance', (errorCode) => {
-    expect(resolveMessageErrorPresentation(message({ errorCode }))).toMatchObject({
-      kind: 'known-chatbox-api',
-      errorCode,
-    })
-  })
-
-  it.each([
-    [MESSAGE_ERROR_CODES.CHATBOX_AI_QUOTA_EXHAUSTED, 'quota-exhausted'],
-    [MESSAGE_ERROR_CODES.CHATBOX_AI_FREE_QUOTA_EXHAUSTED, 'free-quota-exhausted'],
-    [MESSAGE_ERROR_CODES.CHATBOX_AI_OCR_QUOTA_EXHAUSTED, 'ocr-quota-exhausted'],
-    [MESSAGE_ERROR_CODES.CHATBOX_AI_FREE_OCR_QUOTA_EXHAUSTED, 'free-ocr-quota-exhausted'],
-  ] as const)('maps quota code %s to %s', (errorCode, cardKind) => {
-    expect(resolveMessageErrorPresentation(message({ errorCode }))).toMatchObject({ kind: 'quota', cardKind })
-  })
-
-  it('distinguishes upgrade and expansion-pack actions from the stable plan code', () => {
-    const msg = message({ errorCode: MESSAGE_ERROR_CODES.CHATBOX_AI_QUOTA_EXHAUSTED })
-
-    expect(resolveMessageErrorPresentation(msg, { licensePlan: 'pro' })).toMatchObject({
-      kind: 'quota',
-      action: 'upgrade-plan',
-    })
-    expect(resolveMessageErrorPresentation(msg, { licensePlan: 'pro_plus' })).toMatchObject({
-      kind: 'quota',
-      action: 'buy-expansion-pack',
-    })
-  })
-
-  it('keeps Free quota tracking stable when no license detail is available', () => {
+  it('detects context length failures from the provider message', () => {
     expect(
-      resolveMessageErrorPresentation(message({ errorCode: MESSAGE_ERROR_CODES.CHATBOX_AI_FREE_QUOTA_EXHAUSTED }))
-    ).toMatchObject({
-      kind: 'quota',
-      action: 'upgrade-plan',
-    })
+      resolveMessageErrorPresentation(
+        message({ error: "This model's maximum context length is 8192 tokens" })
+      )
+    ).toMatchObject({ kind: 'context-limit' })
   })
 
-  it.each([
-    [MESSAGE_ERROR_CODES.FILE_PREPROCESS_FAILED, MESSAGE_ERROR_CODES.CHATBOX_AI_QUOTA_EXHAUSTED, 'ocr-quota-exhausted'],
-    [
-      MESSAGE_ERROR_CODES.FILE_STORAGE_QUOTA_EXCEEDED,
-      MESSAGE_ERROR_CODES.CHATBOX_AI_FREE_QUOTA_EXHAUSTED,
-      'free-ocr-quota-exhausted',
-    ],
-  ] as const)('recognizes legacy OCR code %s only with cause %s', (errorCode, causeErrorCode, cardKind) => {
-    expect(resolveMessageErrorPresentation(message({ errorCode, errorExtra: { causeErrorCode } }))).toMatchObject({
-      kind: 'quota',
-      cardKind,
-    })
+  it('routes OCR failures with their provider name', () => {
+    expect(
+      resolveMessageErrorPresentation(
+        message({ error: 'OCR Error: boom', errorCode: MESSAGE_ERROR_CODES.OCR_FAILED, errorExtra: { aiProvider: 'openai' } })
+      )
+    ).toMatchObject({ kind: 'ocr-failed', provider: 'openai' })
   })
-
-  it.each(['file_preprocess_failed', 'file_storage_quota_exceeded'] as const)(
-    'does not render the %s backend error as an OCR quota card',
-    (codeName) => {
-      const error = ChatboxAIAPIError.fromCodeName('failed', codeName)
-      expect(error).not.toBeNull()
-
-      const presentation = resolveMessageErrorPresentation(message({ error: error?.message, errorCode: error?.code }))
-
-      expect(presentation).toMatchObject({ kind: 'known-chatbox-api', errorCode: error?.code })
-    }
-  )
 
   it('resolves normalized generic error variants before rendering', () => {
     expect(
@@ -89,9 +41,12 @@ describe('resolveMessageErrorPresentation', () => {
         message({ error: 'offline', errorCode: 10002, aiProvider: 'custom-provider', errorExtra: { host: 'api.test' } })
       )
     ).toMatchObject({ kind: 'network', host: 'api.test', providerId: 'custom-provider' })
-    expect(resolveMessageErrorPresentation(message({ error: 'OCR failed', errorCode: 10006 }))).toMatchObject({
-      kind: 'ocr-failed',
-    })
+  })
+
+  it('maps the paint-not-supported code to its own presentation', () => {
+    expect(
+      resolveMessageErrorPresentation(message({ errorCode: 10003, aiProvider: 'openai' }))
+    ).toMatchObject({ kind: 'paint-not-supported', providerId: 'openai' })
   })
 
   it('maps a removed provider to the provider-missing presentation', () => {
@@ -103,8 +58,30 @@ describe('resolveMessageErrorPresentation', () => {
   })
 
   it('keeps unrelated failures in the unknown presentation', () => {
-    const presentation = resolveMessageErrorPresentation(message({ errorCode: 99999 }))
+    expect(resolveMessageErrorPresentation(message({ errorCode: 99999 })).kind).toBe('unknown')
+  })
 
-    expect(presentation.kind).toBe('unknown')
+  it('pretty prints a JSON response body', () => {
+    const presentation = resolveMessageErrorPresentation(
+      message({ error: 'API Error', errorCode: 10001, errorExtra: { responseBody: '{"error":{"message":"bad"}}' } })
+    )
+
+    expect(presentation.errorMessage).toBe(
+      ['{', '  "error": {', '    "message": "bad"', '  }', '}'].join('\n')
+    )
+  })
+
+  it('ignores an HTML error page body and keeps the message', () => {
+    const presentation = resolveMessageErrorPresentation(
+      message({ error: 'Bad gateway', errorExtra: { responseBody: '<!doctype html><html></html>' } })
+    )
+
+    expect(presentation.errorMessage).toBe('Bad gateway')
+  })
+
+  it('deduplicates request ids for display', () => {
+    expect(
+      resolveMessageErrorPresentation(message({ errorExtra: { requestId: 'req-a, req-b, req-a' } })).requestId
+    ).toBe('req-a, req-b')
   })
 })

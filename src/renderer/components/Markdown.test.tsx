@@ -41,7 +41,6 @@ vi.mock('@/platform', () => ({
   },
 }))
 
-vi.mock('@/utils/track', () => ({ trackEvent: vi.fn() }))
 
 vi.mock('../packages/shiki', () => ({
   highlight,

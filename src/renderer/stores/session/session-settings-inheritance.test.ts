@@ -11,7 +11,7 @@ describe('session settings inheritance', () => {
     const merged = inheritChatSettings(
       { provider: 'openai', temperature: undefined, modelId: 'gpt-4o' },
       { temperature: 0.4, topP: undefined, maxContextMessageCount: 20, stream: false, pauseOnToolCallLimit: true },
-      ModelProviderEnum.ChatboxAI
+      ModelProviderEnum.OpenAI
     )
     expect(merged).toEqual({
       provider: 'openai',
@@ -22,24 +22,16 @@ describe('session settings inheritance', () => {
     })
   })
 
-  it('keeps Chatbox AI streaming when the global switch is off', () => {
-    const global = { stream: false, pauseOnToolCallLimit: true }
-    expect(inheritChatSettings({}, global, ModelProviderEnum.ChatboxAI)).not.toHaveProperty('stream')
-    expect(inheritChatSettings({ provider: ModelProviderEnum.ChatboxAI }, global, 'openai')).not.toHaveProperty(
-      'stream'
-    )
-  })
-
   it('counts only visible parameters whose value differs from the inherited one', () => {
     const global = { maxContextMessageCount: 20, temperature: 0.7, stream: false, pauseOnToolCallLimit: true }
     const settings = {
-      provider: ModelProviderEnum.ChatboxAI,
+      provider: ModelProviderEnum.OpenAI,
       maxContextMessageCount: 20,
       stream: true,
       temperature: 0.2,
     }
-    expect(visibleSessionParameterKeys(settings)).not.toContain('stream')
-    expect(countSessionDifferences(settings, visibleSessionParameterKeys(settings), global)).toBe(1)
+    expect(visibleSessionParameterKeys(settings)).toContain('stream')
+    expect(countSessionDifferences(settings, visibleSessionParameterKeys(settings), global)).toBe(2)
     expect(
       countSessionDifferences({ maxContextMessageCount: Number.MAX_SAFE_INTEGER }, ['maxContextMessageCount'], {
         pauseOnToolCallLimit: true,

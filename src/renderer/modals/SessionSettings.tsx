@@ -10,7 +10,6 @@ import { SessionSettingsContent } from '@/components/session/SessionSettingsCont
 import { applySessionEdit, type SessionEdit } from '@/components/session/session-edit'
 import { SettingsDensityProvider } from '@/components/settings/SettingsLayout'
 import { useIsSmallScreen } from '@/hooks/useScreenChange'
-import { trackingEvent } from '@/packages/event'
 import { getSessionAgentModeEntry } from '@/stores/session/agent-mode'
 
 /**
@@ -45,10 +44,6 @@ const SessionSettingsModal = NiceModal.create(
         setPrompt(edit.systemPrompt)
       }
     }
-
-    useEffect(() => {
-      trackingEvent('chat_config_window', { event_category: 'screen_view' })
-    }, [])
 
     const close = () => {
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()

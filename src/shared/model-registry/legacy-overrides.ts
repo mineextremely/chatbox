@@ -1,7 +1,7 @@
 import type { ModelMetadata, ModelRegistryData } from './types'
 
 /**
- * Retired Claude 3 IDs that ChatboxAI still serves. Their real max output is 4096;
+ * Retired Claude 3 IDs that upstream gateways may still serve. Their real max output is 4096;
  * without this overlay, live models.dev catalogs drop them and
  * getDefaultAnthropicMaxOutputTokens() falls back to 8192, which upstream rejects.
  */

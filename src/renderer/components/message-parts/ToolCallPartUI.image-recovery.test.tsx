@@ -31,10 +31,6 @@ vi.mock('@/components/chat/ImageGenerationResultGallery', () => ({
   ),
 }))
 
-vi.mock('@/components/common/ChatboxAIErrorMessage', () => ({
-  ChatboxAIErrorMessage: () => null,
-}))
-
 vi.mock('@/packages/chatbox-cli/image-task-follow-up', () => ({
   resumeImageGenerationWithFollowUp: resumeImageGenerationWithFollowUpMock,
 }))
@@ -100,7 +96,7 @@ function record(overrides: Partial<ImageGeneration> = {}): ImageGeneration {
     referenceImages: [],
     generatedImages: [],
     createdAt: 1_000,
-    model: { provider: 'chatbox-ai', modelId: 'manifest-image' },
+    model: { provider: 'openai', modelId: 'gpt-image-1' },
     status: 'generating',
     taskId: 'task-1',
     ...overrides,

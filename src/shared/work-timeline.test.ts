@@ -1,7 +1,6 @@
 import type { MessageContentParts, MessageReasoningPart, MessageTextPart, MessageToolCallPart } from '@shared/types'
 import { describe, expect, it } from 'vitest'
 import { WORK_FOREGROUND_REQUIRED } from './mobile-work/execution-feedback'
-import { MESSAGE_ERROR_CODES } from './models/errors'
 import { SANDBOX_EXEC_ERROR_CODES } from './sandbox-provider'
 import {
   buildWorkTimelineEntries,
@@ -151,19 +150,9 @@ describe('shared attention policy', () => {
     expect(types([tool('a'), garbled], { canceled: true })).toEqual(['cluster'])
   })
 
-  it('lifts sandbox bash-unavailable and known API errors, and folds unknown tool errors', () => {
+  it('lifts sandbox bash-unavailable failures and folds unknown tool errors', () => {
     expect(
       types([tool('a'), { ...tool('bash'), result: { errorCode: SANDBOX_EXEC_ERROR_CODES.BASH_NOT_AVAILABLE } }])
-    ).toEqual(['part', 'part'])
-    expect(
-      types([
-        tool('a'),
-        {
-          ...tool('quota'),
-          state: 'error',
-          result: { errorCode: MESSAGE_ERROR_CODES.CHATBOX_AI_QUOTA_EXHAUSTED },
-        },
-      ])
     ).toEqual(['part', 'part'])
     expect(types([tool('a'), { ...tool('unknown'), state: 'error', result: { errorCode: 99999 } }])).toEqual([
       'cluster',
@@ -239,13 +228,6 @@ describe('stepNeedsUserAction', () => {
   it('marks the failures a user has to act on and leaves plain ones alone', () => {
     expect(
       stepNeedsUserAction({ ...tool('bash'), result: { errorCode: SANDBOX_EXEC_ERROR_CODES.BASH_NOT_AVAILABLE } })
-    ).toBe(true)
-    expect(
-      stepNeedsUserAction({
-        ...tool('quota'),
-        state: 'error',
-        result: { errorCode: MESSAGE_ERROR_CODES.CHATBOX_AI_QUOTA_EXHAUSTED },
-      })
     ).toBe(true)
     expect(stepNeedsUserAction({ ...tool('fg'), state: 'error', result: WORK_FOREGROUND_REQUIRED })).toBe(true)
     expect(stepNeedsUserAction({ ...tool('exit'), result: { exitCode: 1, success: false } })).toBe(false)

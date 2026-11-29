@@ -72,8 +72,8 @@ export function getSettings(): Settings {
     return defaults.settings()
   }
   if (settings === null || typeof settings !== 'object' || Array.isArray(settings)) {
-    // Keep the persisted value intact for recovery, and do not infer telemetry consent from invalid settings.
-    return { ...defaults.settings(), allowReportingAndTracking: false }
+    // Keep the persisted value intact for recovery and fall back to defaults.
+    return defaults.settings()
   }
   return settings
 }

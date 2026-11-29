@@ -35,7 +35,6 @@ function createModel(platformType: ModelDependencies['platformType'], useProxy?:
     platformType,
     request: { apiRequest, fetchWithOptions: vi.fn() },
     storage: { saveImage: vi.fn(), getImage: vi.fn() },
-    sentry: { captureException: vi.fn(), withScope: vi.fn() },
     getRemoteConfig: vi.fn(),
   } satisfies ModelDependencies
   const model = chatGLMProvider.createModel({

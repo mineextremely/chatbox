@@ -1,6 +1,5 @@
 import { type CommandApprovalMode, resolveCommandApprovalMode } from '@shared/types'
 import { useCallback, useMemo } from 'react'
-import { trackCodeExecutionClick } from '@/analytics/agent-mode'
 import { rendererApplication } from '@/app/renderer-application'
 import platform from '@/platform'
 import { recentDirectoriesStore, useRecentDirectories } from '@/stores/recentDirectoriesStore'
@@ -34,7 +33,7 @@ let directoriesDefaultTicket = 0
  * status row — one store, two entry points, so both stay in sync. Every explicit
  * choice is also remembered as the default for future new chats.
  */
-export function useCommandApprovalModeState(sessionId: string, tracking: AgentModeTrackingContext = {}) {
+export function useCommandApprovalModeState(sessionId: string, _tracking: AgentModeTrackingContext = {}) {
   const isNewSession = sessionId === 'new'
   const newSessionState = useUIStore((s) => s.newSessionState)
   const setNewSessionState = useUIStore((s) => s.setNewSessionState)
@@ -51,7 +50,6 @@ export function useCommandApprovalModeState(sessionId: string, tracking: AgentMo
       : sessionSettings
   )
 
-  const { providerId, modelId } = tracking
   const updateCommandApprovalMode = useCallback(
     async (mode: CommandApprovalMode) => {
       if (mode === commandApprovalMode) {
@@ -61,15 +59,6 @@ export function useCommandApprovalModeState(sessionId: string, tracking: AgentMo
         setNewSessionCommandApprovalModeDefault(mode)
         return
       }
-      trackCodeExecutionClick(
-        {
-          sessionId,
-          mode: 'work_mode',
-          provider: providerId,
-          model: modelId,
-        },
-        mode === 'full_access' ? 'full_access' : 'approval'
-      )
       const legacyFullAccess = mode === 'full_access' || undefined
       if (isNewSession) {
         approvalDefaultTicket += 1
@@ -108,8 +97,6 @@ export function useCommandApprovalModeState(sessionId: string, tracking: AgentMo
     [
       commandApprovalMode,
       isNewSession,
-      modelId,
-      providerId,
       sessionId,
       setNewSessionCommandApprovalModeDefault,
       setNewSessionState,

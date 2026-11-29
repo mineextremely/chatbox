@@ -36,7 +36,7 @@ function settingsWithFallbacks(overrides: Partial<Settings> = {}): Settings {
       enabledBuiltinServers: [],
     },
     skills: {
-      enabledSkillNames: ['chatbox-product-info'],
+      enabledSkillNames: ['data-analysis'],
       translationEnabled: true,
       builtinDefaultsInitialized: true,
     },

@@ -75,9 +75,6 @@ const { remoteMocks, mcpMocks, stateControls, authControls, authSubscribers } = 
     remoteMocks: {
       invalidateSessionRagConfigCache: vi.fn(),
       validateLicense: vi.fn(),
-      activateLicense: vi.fn(),
-      getLicenseDetailRealtime: vi.fn(),
-      deactivateLicense: vi.fn(),
     },
     mcpMocks: {
       stopServer: vi.fn(() => Promise.resolve()),
@@ -102,9 +99,6 @@ const { remoteMocks, mcpMocks, stateControls, authControls, authSubscribers } = 
   }
 })
 
-vi.mock('@sentry/react', () => ({ captureException: vi.fn() }))
-vi.mock('@/analytics/jk', () => ({ trackJkClickEvent: vi.fn() }))
-vi.mock('@/analytics/jk-events', () => ({ JK_EVENTS: {}, JK_PAGE_NAMES: { SETTING_PAGE: 'settings' } }))
 vi.mock('@/packages/mcp/controller', () => ({
   mcpController: {
     stopServer: mcpMocks.stopServer,
@@ -112,12 +106,6 @@ vi.mock('@/packages/mcp/controller', () => ({
 }))
 vi.mock('../packages/remote', () => ({
   ...remoteMocks,
-}))
-vi.mock('../platform', () => ({
-  default: {
-    getInstanceName: vi.fn(() => Promise.resolve('test-instance')),
-    appLog: vi.fn(() => Promise.resolve()),
-  },
 }))
 vi.mock('./settingsStore', () => ({
   settingsStore: {
@@ -156,7 +144,6 @@ vi.mock('./authInfoStore', () => ({
 }))
 
 import {
-  activate,
   useAutoValidate,
   initLoginLicenseStateReconciliation,
   reconcileLoginLicenseState,
@@ -277,33 +264,6 @@ describe('login license state reconciliation', () => {
     expect(stateControls.current.licenseKey).toBe('')
     expect(stateControls.current.licenseActivationMethod).toBeUndefined()
     unsubscribe()
-  })
-})
-
-describe('license activation commit', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    resetSettings({ licenseKey: 'old', licenseActivationMethod: 'login', licenseInstances: { old: 'old-instance' } })
-    remoteMocks.activateLicense.mockResolvedValue({ valid: true, instanceId: 'new-instance' })
-  })
-
-  it('retains credentials when the activated license detail cannot be read', async () => {
-    remoteMocks.getLicenseDetailRealtime.mockResolvedValue({ error: { code: 'expired_license' } })
-    expect(await activate('new', 'login', { accountEmail: 'user@example.com' })).toMatchObject({ valid: false })
-    expect(stateControls.current).toMatchObject({ licenseKey: 'old', licenseInstances: { old: 'old-instance' } })
-    expect(remoteMocks.deactivateLicense).not.toHaveBeenCalled()
-  })
-
-  it('commits complete credentials even when remote cleanup of the old license fails', async () => {
-    remoteMocks.getLicenseDetailRealtime.mockResolvedValue({ data: { name: 'Pro' } })
-    remoteMocks.deactivateLicense.mockRejectedValue(new Error('offline'))
-    expect(await activate('new', 'login', { accountEmail: 'user@example.com' })).toMatchObject({ valid: true })
-    expect(stateControls.current).toMatchObject({
-      licenseKey: 'new',
-      licenseInstances: { new: 'new-instance' },
-      lastSelectedLicenseByUser: { 'user@example.com': 'new' },
-    })
-    expect(remoteMocks.deactivateLicense).toHaveBeenCalledWith({ licenseKey: 'old', instanceId: 'old-instance' })
   })
 })
 

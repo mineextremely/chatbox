@@ -22,10 +22,6 @@ vi.mock('@/components/chat/ImageGenerationResultGallery', () => ({
   ImageGenerationResultGallery: () => null,
 }))
 
-vi.mock('@/components/common/ChatboxAIErrorMessage', () => ({
-  ChatboxAIErrorMessage: () => null,
-}))
-
 vi.mock('@/hooks/useBlob', () => ({ useBlob: () => ({ data: undefined }) }))
 vi.mock('@/hooks/useScreenChange', () => ({ useIsSmallScreen: () => false }))
 vi.mock('@/modals/settings-navigation', () => ({ navigateToSettings: vi.fn() }))

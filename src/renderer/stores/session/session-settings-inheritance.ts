@@ -22,17 +22,12 @@ export type SessionParameterKey = (typeof SESSION_PARAMETER_KEYS)[number]
 
 export type GlobalChatDefaults = Pick<Settings, (typeof INHERITED_CHAT_SETTING_KEYS)[number] | 'pauseOnToolCallLimit'>
 
-/**
- * Global defaults the session inherits. Chatbox AI always streams, so its sessions do not take
- * the global streaming switch.
- */
+/** Global defaults the session inherits. */
 export function globalChatDefaults(
-  settings: GlobalChatDefaults,
-  provider: string | undefined
+  settings: GlobalChatDefaults
 ): Pick<SessionSettings, (typeof INHERITED_CHAT_SETTING_KEYS)[number]> {
   const defaults: Pick<SessionSettings, (typeof INHERITED_CHAT_SETTING_KEYS)[number]> = {}
   for (const key of INHERITED_CHAT_SETTING_KEYS) {
-    if (key === 'stream' && provider === ModelProviderEnum.ChatboxAI) continue
     if (settings[key] !== undefined) Object.assign(defaults, { [key]: settings[key] })
   }
   return defaults
@@ -50,7 +45,7 @@ export function inheritChatSettings(
   defaultProvider: string
 ): SessionSettings {
   return {
-    ...globalChatDefaults(global, settings?.provider ?? defaultProvider),
+    ...globalChatDefaults(global),
     ...definedSessionSettings(settings),
   }
 }
@@ -105,7 +100,7 @@ export function visibleSessionParameterKeys(settings: SessionSettings | undefine
     'topP',
     'maxTokens',
     ...(settings?.provider === ModelProviderEnum.Claude ? (['claudePromptCacheTTL'] as const) : []),
-    ...(settings?.provider !== ModelProviderEnum.ChatboxAI ? (['stream'] as const) : []),
+    'stream',
     'pauseOnToolCallLimit',
   ]
 }

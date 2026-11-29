@@ -1,11 +1,9 @@
-import { ActionIcon, Button, Flex, Loader, Text } from '@mantine/core'
+import { ActionIcon, Flex, Loader, Text } from '@mantine/core'
 import { Link } from '@mui/material'
 import { TestId } from '@shared/automation/testids'
 import { aiProviderNameHash } from '@shared/models'
 import type { Message } from '@shared/types'
-import { ModelProviderEnum } from '@shared/types/provider'
 import {
-  IconArrowRight,
   IconCheck,
   IconChevronDown,
   IconChevronRight,
@@ -16,27 +14,18 @@ import {
 import type React from 'react'
 import { useCallback, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { trackJkClickEvent } from '@/analytics/jk'
-import { JK_EVENTS, JK_PAGE_NAMES } from '@/analytics/jk-events'
-import { ChatboxAIErrorMessage } from '@/components/common/ChatboxAIErrorMessage'
 import { ErrorNotice } from '@/components/common/ErrorNotice'
 import classes from '@/components/common/ErrorNotice.module.css'
 import { AppTooltip as Tooltip } from '@/components/ui/tooltip'
 import { useCopied } from '@/hooks/useCopied'
 import { navigateToSettings } from '@/modals/settings-navigation'
-import { buildChatboxUrl } from '@/packages/remote'
 import { translateTexts } from '@/packages/translation'
-import platform from '@/platform'
-import { useAuthInfoStore } from '@/stores/authInfoStore'
 import * as settingActions from '@/stores/settingActions'
 import { useLanguage, useSettingsStore } from '@/stores/settingsStore'
-import { ChatboxAIQuotaHint } from './ChatboxAIQuotaHint'
 import type { MessageErrorPresentation } from './message-error-presentation'
 
 const MAX_CHARS = 200
 const MAX_LINES = 3
-
-type GenericPresentation = Exclude<MessageErrorPresentation, { kind: 'quota' } | { kind: 'agent-mode-reward' }>
 
 const httpStatusCodeI18nKeys: Record<number, string> = {
   401: 'HTTP error: Unauthorized (401). The API key for your configured {{apiProvider}} API may be invalid, expired, or entered incorrectly. Please check it and configure it again.',
@@ -122,11 +111,9 @@ function getApiProviderName(providerId?: string, customProviderName?: string): s
 
 function ErrorTip({
   presentation,
-  model,
   customProviderName,
 }: {
-  presentation: GenericPresentation
-  model?: string
+  presentation: MessageErrorPresentation
   customProviderName?: string
 }) {
   switch (presentation.kind) {
@@ -154,26 +141,6 @@ function ErrorTip({
       const httpStatusI18nKey = presentation.httpStatusCode
         ? httpStatusCodeI18nKeys[presentation.httpStatusCode]
         : undefined
-      if (
-        presentation.providerId === ModelProviderEnum.ChatboxAI &&
-        (presentation.httpStatusCode === 401 || presentation.httpStatusCode === 403 || !httpStatusI18nKey)
-      ) {
-        return (
-          <Trans
-            i18nKey="Connection to {{aiProvider}} failed. This typically occurs due to a temporary service issue. Please try again later or <buttonOpenSettings>check your settings</buttonOpenSettings>."
-            values={{ aiProvider: aiProviderNameHash[ModelProviderEnum.ChatboxAI] }}
-            components={{
-              buttonOpenSettings: (
-                <a
-                  className="cursor-pointer"
-                  style={errorLinkStyle}
-                  onClick={() => navigateToSettings(`/provider/${ModelProviderEnum.ChatboxAI}`)}
-                />
-              ),
-            }}
-          />
-        )
-      }
       if (httpStatusI18nKey) {
         return (
           <Trans
@@ -209,7 +176,7 @@ function ErrorTip({
         <>
           <Trans i18nKey="network error tips" values={{ host: presentation.host }} />
           {proxy && <Trans i18nKey="network proxy error tips" values={{ proxy }} />}
-          {presentation.providerId && presentation.providerId !== ModelProviderEnum.ChatboxAI && (
+          {presentation.providerId && (
             <div>
               <Trans
                 i18nKey="Connection to {{aiProvider}} failed. You are currently using your configured {{apiProvider}} API. Please <buttonOpenSettings>check your API settings</buttonOpenSettings> and account status."
@@ -246,45 +213,25 @@ function ErrorTip({
       return (
         <Trans i18nKey="The model provider used by this conversation has been removed. Please select another model and try again." />
       )
-    case 'known-chatbox-api':
-      return <ChatboxAIErrorMessage errorCode={presentation.errorCode} model={model} linkStyle={errorLinkStyle} />
     case 'unknown':
       return (
-        <Trans
-          i18nKey="unknown error tips"
-          components={[
-            <a
-              key="a"
-              style={errorLinkStyle}
-              href={buildChatboxUrl(
-                `/redirect_app/faqs/${settingActions.getLanguage()}?utm_source=app&utm_content=msg_error_unknown`
-              )}
-              target="_blank"
-            />,
-          ]}
-        />
+        <Trans i18nKey="unknown error tips" components={[<span key="faq" />]} />
       )
   }
 }
 
 export function GenericMessageError(props: {
   msg: Message
-  presentation: GenericPresentation
+  presentation: MessageErrorPresentation
   onRetry?: () => void | Promise<void>
 }) {
-  const { msg, presentation, onRetry } = props
+  const { presentation, onRetry } = props
   const { t } = useTranslation()
-  const licenseKey = useSettingsStore((state) => state.licenseKey)
   const providerId =
     presentation.kind === 'api' || presentation.kind === 'network' ? presentation.providerId : undefined
   const customProviderName = useSettingsStore(
     (state) => state.customProviders?.find((provider) => provider.id === providerId)?.name
   )
-  const isLoggedIn = useAuthInfoStore((state) => !!state.accessToken && !!state.refreshToken)
-  const isConfiguredApiError =
-    (presentation.kind === 'api' || presentation.kind === 'network') &&
-    !!providerId &&
-    providerId !== ModelProviderEnum.ChatboxAI
   const language = useLanguage()
   const [retrying, setRetrying] = useState(false)
   const [expanded, setExpanded] = useState(false)
@@ -295,7 +242,6 @@ export function GenericMessageError(props: {
   const { copied, copy } = useCopied(displayedErrorMessage)
   const isTruncated = shouldTruncate(presentation.errorMessage)
   const showTranslateButton = language !== 'en' && presentation.errorMessage.length > 0
-  const onlyShowTips = presentation.kind === 'known-chatbox-api'
 
   const handleTranslate = useCallback(async () => {
     if (translatedText) {
@@ -316,25 +262,8 @@ export function GenericMessageError(props: {
   return (
     <ErrorNotice testId={TestId.message.errorTips}>
       <div className={classes.tip}>
-        <ErrorTip presentation={presentation} model={msg.model} customProviderName={customProviderName} />
+        <ErrorTip presentation={presentation} customProviderName={customProviderName} />
       </div>
-      {isConfiguredApiError && licenseKey && <ChatboxAIQuotaHint licenseKey={licenseKey} />}
-      {isConfiguredApiError && !isLoggedIn && !licenseKey && (
-        <div className="text-sm leading-5 text-[var(--chatbox-tint-secondary)]">
-          <Trans
-            i18nKey="<OpenSettingButton>Sign in to Chatbox AI</OpenSettingButton> to use your account license."
-            components={{
-              OpenSettingButton: (
-                <a
-                  className="cursor-pointer"
-                  style={errorLinkStyle}
-                  onClick={() => navigateToSettings(`/provider/${ModelProviderEnum.ChatboxAI}`)}
-                />
-              ),
-            }}
-          />
-        </div>
-      )}
       {presentation.requestId && (
         <Text size="sm" c="chatbox-tertiary" className="break-all select-text" lh="20px">
           {t('Request ID: {{requestId}}', { requestId: presentation.requestId })}
@@ -360,7 +289,7 @@ export function GenericMessageError(props: {
           {retrying ? <Loader size={14} /> : <IconReload size={14} />}
         </button>
       )}
-      {!onlyShowTips && displayedErrorMessage && (
+      {displayedErrorMessage && (
         <div className={classes.details}>
           {isTruncated && (
             <ActionIcon
@@ -390,38 +319,6 @@ export function GenericMessageError(props: {
             onCopy={copy}
             t={t}
           />
-        </div>
-      )}
-      {!licenseKey && msg.aiProvider !== ModelProviderEnum.ChatboxAI && (
-        <div className={classes.trial}>
-          <Tooltip
-            label={t(
-              'If you have never had a license before, you can claim it after logging in on the official website.'
-            )}
-            withArrow
-            multiline
-            maw={240}
-            position="bottom-start"
-          >
-            <Button
-              variant="default"
-              size="xs"
-              radius="sm"
-              fw={400}
-              styles={{ label: { whiteSpace: 'normal', textAlign: 'start' }, root: { height: 'auto' } }}
-              leftSection={<span className={classes.trialDot} aria-hidden="true" />}
-              rightSection={<IconArrowRight size={14} />}
-              onClick={() => {
-                trackJkClickEvent(JK_EVENTS.FREE_LICENSE_CLAIM_CLICK, {
-                  pageName: JK_PAGE_NAMES.CHAT_PAGE,
-                  content: 'chat_error',
-                })
-                platform.openLink('https://chatboxai.app/login')
-              }}
-            >
-              {t('Chatbox AI free trial available')}
-            </Button>
-          </Tooltip>
         </div>
       )}
     </ErrorNotice>

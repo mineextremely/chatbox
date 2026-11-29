@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ModelDependencies } from '../../../types/adapters'
-import type { SentryScope } from '../../../utils/sentry_adapter'
 import { fetchOpenRouterImageModels } from './openrouter-image-api'
 
 function createDependencies(apiRequest: ModelDependencies['request']['apiRequest']): ModelDependencies {
@@ -12,10 +11,6 @@ function createDependencies(apiRequest: ModelDependencies['request']['apiRequest
     storage: {
       saveImage: vi.fn(),
       getImage: vi.fn(),
-    },
-    sentry: {
-      withScope: vi.fn((callback: (scope: SentryScope) => void) => callback({ setTag: vi.fn(), setExtra: vi.fn() })),
-      captureException: vi.fn(),
     },
     getRemoteConfig: vi.fn(),
   }
@@ -63,8 +58,6 @@ describe('OpenRouter image model discovery', () => {
       method: 'GET',
       headers: {
         Authorization: 'Bearer test-key',
-        'HTTP-Referer': 'https://chatboxai.app',
-        'X-Title': 'Chatbox AI',
       },
       useProxy: false,
     })

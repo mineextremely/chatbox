@@ -1,6 +1,5 @@
 import type { ProviderModelInfo } from 'src/shared/types'
 import type { ModelDependencies } from 'src/shared/types/adapters'
-import type { SentryScope } from 'src/shared/utils/sentry_adapter'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import CustomOpenAI from './custom-openai'
 import CustomOpenAIResponses from './custom-openai-responses'
@@ -81,11 +80,7 @@ function createDependencies(): ModelDependencies {
       saveImage: vi.fn(),
       getImage: vi.fn(),
     },
-    sentry: {
-      withScope: vi.fn((callback: (scope: SentryScope) => void) => callback({ setTag: vi.fn(), setExtra: vi.fn() })),
-      captureException: vi.fn(),
-    },
-    getRemoteConfig: vi.fn().mockReturnValue({ setting_chatboxai_first: false }),
+    getRemoteConfig: vi.fn().mockReturnValue({}),
   }
 }
 
@@ -234,10 +229,6 @@ describe('OpenAI-compatible image models', () => {
     expect(instance.exposeImageModel()).toBe(openRouterMocks.imageModel)
     expect(openRouterMocks.createOpenRouter).toHaveBeenCalledWith({
       apiKey: 'or-key',
-      headers: {
-        'HTTP-Referer': 'https://chatboxai.app',
-        'X-Title': 'Chatbox AI',
-      },
       fetch: expect.any(Function),
     })
     expect(openRouterMocks.imageModelFactory).toHaveBeenCalledWith('google/gemini-3-pro-image')

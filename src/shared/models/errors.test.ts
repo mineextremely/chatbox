@@ -4,7 +4,6 @@ import {
   AIProviderNoImplementedPaintError,
   ApiError,
   BaseError,
-  ChatboxAIAPIError,
   MESSAGE_ERROR_CODES,
   NetworkError,
   OCRError,
@@ -81,102 +80,7 @@ describe('OCRError', () => {
   })
 })
 
-describe('ChatboxAIAPIError', () => {
-  it('constructor sets detail and code from detail', () => {
-    const detail = {
-      name: 'custom_error',
-      code: 29999,
-      i18nKey: 'custom.i18n.key',
-    }
-    const error = new ChatboxAIAPIError('service failed', detail, 'req-123')
-
-    expect(error.message).toBe('service failed')
-    expect(error.detail).toEqual(detail)
-    expect(error.code).toBe(29999)
-    expect(error.requestId).toBe('req-123')
-  })
-
-  it('fromCodeName returns ChatboxAIAPIError for known codename', () => {
-    const error = ChatboxAIAPIError.fromCodeName('quota exceeded', 'token_quota_exhausted', 'req-123')
-
-    expect(error).toBeInstanceOf(ChatboxAIAPIError)
-    expect(error?.message).toBe('quota exceeded')
-    expect(error?.code).toBe(10004)
-    expect(error?.detail.name).toBe('token_quota_exhausted')
-    expect(error?.requestId).toBe('req-123')
-  })
-
-  it('maps quota codenames to distinct client error codes', () => {
-    const freeError = ChatboxAIAPIError.fromCodeName('daily quota exhausted', 'free_token_quota_exhausted')
-    const error = ChatboxAIAPIError.fromCodeName(
-      'reward quota available',
-      'free_agent_mode_token_quota_exhausted',
-      'req-agent-reward'
-    )
-
-    expect(freeError?.code).toBe(20039)
-    expect(freeError?.detail.name).toBe('free_token_quota_exhausted')
-    expect(error).toBeInstanceOf(ChatboxAIAPIError)
-    expect(error?.code).toBe(20040)
-    expect(error?.detail.name).toBe('free_agent_mode_token_quota_exhausted')
-    expect(error?.requestId).toBe('req-agent-reward')
-  })
-
-  it.each(['deepseek_api_key_required', 'deepseek_parser_api_key_required'])(
-    '%s points to the DeepSeek model provider settings',
-    (name) => {
-      const { i18nKey } = ChatboxAIAPIError.codeNameMap[name]
-      expect(i18nKey).toContain('<OpenDeepSeekProviderSettingButton>')
-      expect(i18nKey).not.toMatch(/enter your API key/)
-    }
-  )
-
-  it('fromCodeName returns null for unknown codename', () => {
-    const error = ChatboxAIAPIError.fromCodeName('failed', 'not_a_real_codename')
-
-    expect(error).toBeNull()
-  })
-
-  it('fromCodeName returns null for empty codename', () => {
-    const error = ChatboxAIAPIError.fromCodeName('failed', '')
-
-    expect(error).toBeNull()
-  })
-
-  it.each([
-    [10004, 'token_quota_exhausted'],
-    [20039, 'free_token_quota_exhausted'],
-    [20040, 'free_agent_mode_token_quota_exhausted'],
-    [20036, 'searxng_base_url_required'],
-    [20048, 'deepseek_api_key_required'],
-    [20050, 'deepseek_parser_api_key_required'],
-    [20051, 'deepseek_insufficient_balance'],
-    [20052, 'deepseek_parser_file_too_large'],
-    [20049, 'image_points_insufficient'],
-    [MESSAGE_ERROR_CODES.FILE_PREPROCESS_FAILED, 'file_preprocess_failed'],
-    [MESSAGE_ERROR_CODES.FILE_STORAGE_QUOTA_EXCEEDED, 'file_storage_quota_exceeded'],
-    [MESSAGE_ERROR_CODES.EMPTY_ATTACHMENT_CONTENT, 'empty_attachment_content'],
-    [20046, 'chatbox_ai_parser_license_key_required'],
-  ] as const)('getDetail maps client error code %s to %s', (code, name) => {
-    const detail = ChatboxAIAPIError.getDetail(code)
-
-    expect(detail).not.toBeNull()
-    expect(detail?.name).toBe(name)
-    expect(detail?.code).toBe(code)
-    expect(typeof detail?.i18nKey).toBe('string')
-  })
-
-  it('getDetail returns null for unknown code', () => {
-    const detail = ChatboxAIAPIError.getDetail(99999)
-
-    expect(detail).toBeNull()
-  })
-
-  it('getDetail returns null for 0 or falsy code', () => {
-    expect(ChatboxAIAPIError.getDetail(0)).toBeNull()
-    expect(ChatboxAIAPIError.getDetail(Number.NaN)).toBeNull()
-  })
-
+describe('MESSAGE_ERROR_CODES', () => {
   it('keeps every persisted message error code unique', () => {
     const codes = Object.values(MESSAGE_ERROR_CODES)
     expect(new Set(codes).size).toBe(codes.length)
@@ -185,9 +89,6 @@ describe('ChatboxAIAPIError', () => {
 
 describe('Error inheritance', () => {
   it('all exported errors are instanceof Error and BaseError', () => {
-    const chatboxDetail = ChatboxAIAPIError.getDetail(10004)
-    expect(chatboxDetail).not.toBeNull()
-
     const errors = [
       new BaseError('base'),
       new ApiError('api'),
@@ -195,7 +96,6 @@ describe('Error inheritance', () => {
       new AIProviderNoImplementedPaintError('ProviderA'),
       new AIProviderNoImplementedChatError('ProviderB'),
       new OCRError('ocr-provider', new Error('ocr failed')),
-      new ChatboxAIAPIError('chatbox', chatboxDetail!),
     ]
 
     for (const error of errors) {

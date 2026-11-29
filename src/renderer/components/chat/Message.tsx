@@ -48,9 +48,6 @@ import clsx from 'clsx'
 import type React from 'react'
 import { type FC, forwardRef, type MouseEventHandler, memo, useCallback, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { trackAgentModeSuggestionAction } from '@/analytics/agent-mode'
-import { trackJkClickEvent } from '@/analytics/jk'
-import { JK_EVENTS, JK_PAGE_NAMES } from '@/analytics/jk-events'
 import { rendererApplication } from '@/app/renderer-application'
 import Markdown from '@/components/Markdown'
 import StreamingTextFade from '@/components/StreamingTextFade'
@@ -317,40 +314,11 @@ const _Message: FC<Props> = (props) => {
   const handleRefresh = useCallback(() => runRetry(replyAgain), [runRetry, replyAgain])
   const showGenerating = Boolean(msg.generating) || retryPending
 
-  // Tracking is best-effort and must never block or break the accept/decline
-  // action, so this fetches the session on its own and swallows failures.
-  const trackAgentModeSuggestionActionAsync = useCallback(
-    (action: 'accept' | 'decline') => {
-      void Promise.all([
-        rendererApplication.sessions.getSessionHeader(sessionId),
-        rendererApplication.sessions.readPreviousUserMessage(sessionId, msg.id),
-      ])
-        .then(([read, previousUser]) => {
-          const session = read?.header
-          const fileCount = previousUser?.files?.length ?? 0
-          trackAgentModeSuggestionAction({
-            action,
-            hasFiles: fileCount > 0,
-            fileCount,
-            context: {
-              sessionId,
-              mode: action === 'accept' ? 'work_mode' : 'chat_mode',
-              provider: session?.settings?.provider,
-              model: session?.settings?.modelId,
-            },
-          })
-        })
-        .catch(() => {})
-    },
-    [msg.id, sessionId]
-  )
-
   const agentModeSuggestionHandledRef = useRef(false)
 
   const handleStartAgentModeResponse = useCallback(async () => {
     if (agentModeSuggestionHandledRef.current) return
     agentModeSuggestionHandledRef.current = true
-    trackAgentModeSuggestionActionAsync('accept')
     try {
       await lockSessionAgentMode(sessionId, 'message_sent')
       const nextMsg = resetMessageForAgentModeResponse(msg)
@@ -360,12 +328,11 @@ const _Message: FC<Props> = (props) => {
       agentModeSuggestionHandledRef.current = false
       throw error
     }
-  }, [trackAgentModeSuggestionActionAsync, msg, sessionId])
+  }, [msg, sessionId])
 
   const handleContinueNormalResponse = useCallback(async () => {
     if (agentModeSuggestionHandledRef.current) return
     agentModeSuggestionHandledRef.current = true
-    trackAgentModeSuggestionActionAsync('decline')
     try {
       await setSessionAgentMode(sessionId, 'off', { source: 'system' })
       const nextMsg = resetMessageForAgentModeResponse(msg)
@@ -375,7 +342,7 @@ const _Message: FC<Props> = (props) => {
       agentModeSuggestionHandledRef.current = false
       throw error
     }
-  }, [trackAgentModeSuggestionActionAsync, msg, sessionId])
+  }, [msg, sessionId])
 
   const lastStepForRetry = useMemo(() => {
     for (let index = msg.contentParts.length - 1; index >= 0; index -= 1) {
@@ -542,23 +509,6 @@ const _Message: FC<Props> = (props) => {
     tips.push({ label: formatMessageTimestamp(msg.timestamp) })
   }
 
-  const trackWithSessionName = useCallback(
-    async (event: string) => {
-      const read = await rendererApplication.sessions.getSessionHeader(sessionId).catch(() => null)
-      trackJkClickEvent(event, {
-        pageName: JK_PAGE_NAMES.CHAT_PAGE,
-        content: read?.header.name,
-      })
-    },
-    [sessionId]
-  )
-  const onCodeCopy = useCallback(() => {
-    trackWithSessionName(JK_EVENTS.COPY_CODE_CLICK)
-  }, [trackWithSessionName])
-  const onPreviewWebpage = useCallback(() => {
-    trackWithSessionName(JK_EVENTS.PREVIEW_WEBPAGE_CLICK)
-  }, [trackWithSessionName])
-
   const contentParts = msg.contentParts || []
   const leadingStatuses = useMemo(
     () => msg.status?.filter((status) => status.type !== 'preparing_tool_call'),
@@ -664,8 +614,6 @@ const _Message: FC<Props> = (props) => {
           enableLaTeXRendering={enableLaTeXRendering}
           enableMermaidRendering={enableMermaidRendering}
           generating={msg.generating}
-          onCodeCopy={onCodeCopy}
-          onPreviewWebpage={onPreviewWebpage}
         >
           {part.text || ''}
         </Markdown>
@@ -678,8 +626,6 @@ const _Message: FC<Props> = (props) => {
       enableMermaidRendering,
       msg.generating,
       msg.id,
-      onCodeCopy,
-      onPreviewWebpage,
       sessionId,
     ]
   )
@@ -929,8 +875,6 @@ const _Message: FC<Props> = (props) => {
                           enableLaTeXRendering={enableLaTeXRendering}
                           enableMermaidRendering={enableMermaidRendering}
                           generating={msg.generating}
-                          onCodeCopy={onCodeCopy}
-                          onPreviewWebpage={onPreviewWebpage}
                         >
                           {item.text || ''}
                         </Markdown>

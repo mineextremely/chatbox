@@ -1,14 +1,12 @@
 import { BUILT_IN_BROWSER_SCRIPT_HELPERS, type BuiltInBrowserDownload } from '@shared/built-in-browser'
 import type { SandboxProvider } from '@shared/sandbox-provider'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { trackAgentModeFullAccessBypass } from '@/analytics/agent-mode'
 import { AppActionApprovalPausedError } from '@/packages/app-action-approval'
 import type { BuiltInBrowser } from '@/platform/interfaces'
 import { type BrowserFileAccess, getBuiltInBrowserToolSet } from './built-in-browser'
 import { builtInBrowserSkillBody } from './built-in-browser-skill'
 import type { ImageToolResults } from './view-image'
 
-vi.mock('@/analytics/agent-mode', () => ({ trackAgentModeFullAccessBypass: vi.fn() }))
 
 type BrowserTool = {
   description: string
@@ -539,7 +537,6 @@ describe('browser upload command', () => {
     },
   }
 
-  beforeEach(() => vi.mocked(trackAgentModeFullAccessBypass).mockClear())
 
   it('hands files from the working directories to the page and names the site and files', async () => {
     const browser = createBrowser('')
@@ -612,7 +609,7 @@ describe('browser upload command', () => {
     })
   })
 
-  it('lets Full Access skip the approval and records the bypass', async () => {
+  it('lets Full Access skip the approval', async () => {
     const browser = createBrowser('')
     vi.mocked(browser.request).mockResolvedValueOnce(needsApproval).mockResolvedValueOnce(handed)
     const tool = browserTool(browser, {
@@ -621,7 +618,6 @@ describe('browser upload command', () => {
 
     expect(await tool.execute(input, { toolCallId: 'up' })).toMatchObject({ status: 'completed' })
     expect(vi.mocked(browser.request).mock.calls[1]?.[0]).toMatchObject({ approvedVersion: 'v1' })
-    expect(trackAgentModeFullAccessBypass).toHaveBeenCalledWith({ tool: 'browser_upload' })
   })
 
   it('preserves download events from both upload attempts when Full Access grants approval', async () => {

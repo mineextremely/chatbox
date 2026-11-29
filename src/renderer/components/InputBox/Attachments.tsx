@@ -1,7 +1,6 @@
 import NiceModal from '@ebay/nice-modal-react'
 import { Typography } from '@mui/material'
 import { TestId } from '@shared/automation/testids'
-import { CHATBOX_AI_PARSER_LICENSE_KEY_REQUIRED_ERROR } from '@shared/file-parse-errors'
 import type { SessionAttachmentIndexingStage } from '@shared/types'
 import { IconPlayerPlay } from '@tabler/icons-react'
 import { AlertCircle, CheckCircle, Eye, Link2, Loader2, RotateCw, Trash2 } from 'lucide-react'
@@ -9,15 +8,12 @@ import type { MouseEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AppTooltip as Tooltip } from '@/components/ui/tooltip'
 import { GLASS_FILL_CLASS, GLASS_TINT_CLASS } from '@/lib/glass-surface'
-import platform from '@/platform'
 import {
-  isSessionAttachmentRagAuthError,
   isSessionAttachmentRagIndexingError,
   SESSION_ATTACHMENT_RAG_PARSED_CONTENT_TOO_LARGE_ERROR,
   SESSION_ATTACHMENT_RAG_REQUIRES_KNOWLEDGE_BASE_ERROR,
   SESSION_ATTACHMENT_RAG_REQUIRES_TOOL_USE_MODEL_ERROR,
 } from '@/stores/sessionHelpers'
-import { getChatboxAIParserAccountErrorLabel, getFileParseErrorI18nKey } from '@/utils/file-parse-error'
 import MiniButton from '../common/MiniButton'
 import FileIcon from '../FileIcon'
 import { ImageInStorage } from '../Image'
@@ -31,9 +27,6 @@ function getTranslatedErrorMessage(
   recoveryAction?: AttachmentRecoveryAction
 ): string | undefined {
   if (!errorCode) return undefined
-  if (isSessionAttachmentRagAuthError(errorCode)) {
-    return t('This large file needs Chatbox AI to finish indexing. Sign in to Chatbox AI, then retry this file.')
-  }
   if (isSessionAttachmentRagIndexingError(errorCode)) {
     return recoveryAction
       ? `${t('Indexing failed')}. ${t(recoveryAction === 'continue' ? 'Continue' : 'Retry')}`
@@ -50,13 +43,6 @@ function getTranslatedErrorMessage(
   if (errorCode === SESSION_ATTACHMENT_RAG_REQUIRES_TOOL_USE_MODEL_ERROR) {
     return t('Large file Q&A requires a model with tool use support. Switch to a compatible model or remove this file.')
   }
-  const errorI18nKey = getFileParseErrorI18nKey(errorCode, platform.isDesktopLike)
-  if (errorI18nKey) {
-    // 使用 i18nKey 进行翻译，去掉其中的 HTML 标签以便在 Tooltip 中显示纯文本
-    const translated = t(errorI18nKey)
-    // 移除 HTML/JSX 标签，只保留纯文本
-    return translated.replace(/<[^>]*>/g, '')
-  }
   return t('Processing failed')
 }
 
@@ -67,22 +53,13 @@ function getErrorStatusLabel(errorCode: string | undefined, t: (key: string) => 
   if (errorCode === SESSION_ATTACHMENT_RAG_REQUIRES_KNOWLEDGE_BASE_ERROR) {
     return t('Too large')
   }
-  if (isSessionAttachmentRagAuthError(errorCode)) {
-    return t('Sign in needed')
-  }
   if (errorCode === SESSION_ATTACHMENT_RAG_REQUIRES_TOOL_USE_MODEL_ERROR) {
     return t('Switch model')
   }
   if (isSessionAttachmentRagIndexingError(errorCode)) {
     return t('Indexing failed')
   }
-  if (errorCode === CHATBOX_AI_PARSER_LICENSE_KEY_REQUIRED_ERROR) {
-    return t('Sign in needed')
-  }
-  if (errorCode === 'license_key_required') {
-    return t('License needed')
-  }
-  return getChatboxAIParserAccountErrorLabel(errorCode, t) ?? t('Processing failed')
+  return t('Processing failed')
 }
 
 export function ImageMiniCard(props: { storageKey: string; onDelete: () => void }) {
@@ -312,8 +289,6 @@ export function getParserDisplayName(
   switch (parserType) {
     case 'local':
       return t('Parser: Local')
-    case 'chatbox-ai':
-      return t('Parser: {{parser}}', { parser: 'Chatbox AI' })
     case 'mineru':
       return t('Parser: {{parser}}', { parser: 'MinerU' })
     case 'deepseek':

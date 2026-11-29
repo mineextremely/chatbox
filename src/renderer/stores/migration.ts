@@ -490,7 +490,7 @@ async function migrate_9_to_10(dataStore: MigrateStore): Promise<boolean> {
       if (session?.id) {
         const oldSessionSettings: LegacyFlatSettings = session.settings || {}
         if (typeof oldSessionSettings.provider === 'string') continue
-        const sessionProvider = oldSessionSettings.aiProvider ?? oldSettings?.aiProvider ?? ModelProviderEnum.ChatboxAI
+        const sessionProvider = oldSessionSettings.aiProvider ?? oldSettings?.aiProvider ?? ModelProviderEnum.OpenAI
         const modelKey = LEGACY_PROVIDER_MODEL_KEYS[sessionProvider]
         const modelId = modelKey ? (oldSessionSettings[modelKey] ?? oldSettings?.[modelKey]) : undefined
         const settings = SessionSettingsSchema.parse(
@@ -504,13 +504,11 @@ async function migrate_9_to_10(dataStore: MigrateStore): Promise<boolean> {
                 topP: oldSessionSettings.topP ?? oldSettings?.topP,
               }
             : {
-                provider: new Set<string>([
-                  ModelProviderEnum.ChatboxAI,
-                  ModelProviderEnum.OpenAI,
-                  ModelProviderEnum.Azure,
-                ]).has(oldSettings?.aiProvider ?? '')
+                provider: new Set<string>([ModelProviderEnum.OpenAI, ModelProviderEnum.Azure]).has(
+                  oldSettings?.aiProvider ?? ''
+                )
                   ? oldSettings?.aiProvider
-                  : ModelProviderEnum.ChatboxAI,
+                  : ModelProviderEnum.OpenAI,
                 modelId: 'DALL-E-3',
                 imageGenerateNum: oldSessionSettings.imageGenerateNum ?? 3,
                 dalleStyle: oldSessionSettings.dalleStyle ?? 'vivid',
@@ -620,7 +618,7 @@ async function migrate_13_to_14(dataStore: MigrateStore) {
             generatedImages,
             createdAt: assistantMsg.timestamp || existing?.createdAt || Date.now(),
             model: {
-              provider: session.settings?.provider || ModelProviderEnum.ChatboxAI,
+              provider: session.settings?.provider || ModelProviderEnum.OpenAI,
               modelId: session.settings?.modelId || 'DALL-E-3',
             },
             dalleStyle: session.settings?.dalleStyle,

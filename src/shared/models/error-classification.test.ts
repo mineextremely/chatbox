@@ -4,7 +4,6 @@ import {
   AIProviderNoImplementedPaintError,
   ApiError,
   BaseError,
-  ChatboxAIAPIError,
   ModelProviderNotFoundError,
   NetworkError,
   OCRError,
@@ -14,7 +13,6 @@ describe('isExpectedGenerationError', () => {
   it('recognizes provider and user-facing failures', () => {
     expect(isExpectedGenerationError(new ApiError('rate limited'))).toBe(true)
     expect(isExpectedGenerationError(new NetworkError('offline', 'https://example.com'))).toBe(true)
-    expect(isExpectedGenerationError(ChatboxAIAPIError.fromCodeName('quota', 'token_quota_exhausted'))).toBe(true)
     expect(isExpectedGenerationError(new AIProviderNoImplementedPaintError('openai'))).toBe(true)
     expect(isExpectedGenerationError(new OCRError('builtin', new BaseError('bad image')))).toBe(true)
     expect(isExpectedGenerationError(new ModelProviderNotFoundError('custom-provider-1'))).toBe(true)

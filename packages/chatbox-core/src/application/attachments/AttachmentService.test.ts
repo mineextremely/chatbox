@@ -76,7 +76,7 @@ describe('AttachmentService', () => {
     const metadata = createMemoryStorage()
     await blobs.set('file:report.bin-3-10', 'cached content')
     await metadata.set('file:report.bin-3-10_tokenMap', { default: 5 })
-    await metadata.set('file:report.bin-3-10_parserType', 'chatbox-ai')
+    await metadata.set('file:report.bin-3-10_parserType', 'mineru')
     const parser = vi.fn(() => Promise.reject(new Error('parser should not run')))
     const readBytes = vi.fn(() => Promise.resolve(Uint8Array.from([3, 4])))
     const service = new AttachmentService({
@@ -90,7 +90,7 @@ describe('AttachmentService', () => {
     const result = await service.prepare(asset())
 
     expect(result.content).toBe('cached content')
-    expect(result.parserType).toBe('chatbox-ai')
+    expect(result.parserType).toBe('mineru')
     expect(result.rawStorageKey).toBe('file:report.bin-3-10_raw')
     expect(parser).not.toHaveBeenCalled()
     expect(readBytes).toHaveBeenCalledOnce()

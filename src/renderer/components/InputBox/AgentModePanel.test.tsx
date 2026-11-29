@@ -58,8 +58,6 @@ const mocks = vi.hoisted(() => {
   const knowledgeBases: Array<{ id: number; name: string }> = []
   const useKnowledgeBasesMock = vi.fn(() => ({ data: knowledgeBases }))
   const openDirectoryDialogMock = vi.fn()
-  const trackWebSearchClickMock = vi.fn()
-  const trackMemoryClickMock = vi.fn()
   const setSessionAgentModeMock = vi.fn()
   const listMemoriesMock = vi.fn(() => new Promise<Array<{ id: string; content: string; createdAt: number }>>(() => {}))
   const listCopilotMemoriesMock = vi.fn(
@@ -91,8 +89,6 @@ const mocks = vi.hoisted(() => {
     setCopilotMemoryMock,
     setSessionAgentModeMock,
     settingsState,
-    trackMemoryClickMock,
-    trackWebSearchClickMock,
     toastAddMock,
     uiState,
     useKnowledgeBasesMock,
@@ -122,13 +118,6 @@ vi.mock('react-i18next', () => ({
   }),
 }))
 
-vi.mock('@/analytics/agent-mode', () => ({
-  trackAgentModeSelect: vi.fn(),
-  trackCodeExecutionClick: vi.fn(),
-  trackSmartSwitchingClick: vi.fn(),
-  trackMemoryClick: mocks.trackMemoryClickMock,
-  trackWebSearchClick: mocks.trackWebSearchClickMock,
-}))
 
 vi.mock('@/hooks/knowledge-base', () => ({
   useKnowledgeBases: mocks.useKnowledgeBasesMock,
@@ -515,24 +504,6 @@ describe('AgentModePanel capability availability', () => {
     fireEvent.click(webSearchSwitch as HTMLInputElement)
 
     expect(onWebBrowsingChange).toHaveBeenCalledWith(true)
-    expect(mocks.trackWebSearchClickMock).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'chat_mode', sessionId: 'new' }),
-      true,
-      'build-in'
-    )
-  })
-
-  test('explains that built-in Web Search needs sign-in without changing the enabled switch', () => {
-    renderPanel({ webBrowsingMode: true })
-
-    expect(screen.getByText('Sign in required')).toBeTruthy()
-    expect(
-      screen.getByText('Chatbox AI Search needs sign-in. Web Search will be skipped while this setting is on.')
-    ).toBeTruthy()
-    expect(screen.getByTestId(TestId.chat.webSearchToggle)).toHaveProperty('checked', true)
-
-    fireEvent.click(screen.getByRole('button', { name: /Sign in to Chatbox AI/ }))
-    expect(mocks.navigateToSettingsMock).toHaveBeenCalledWith(undefined)
   })
 
   test('allows selecting a Knowledge Base from Chat Mode', () => {
@@ -579,10 +550,6 @@ describe('AgentModePanel memory', () => {
     fireEvent.click(globalSwitch)
 
     expect(mocks.settingsState.setSettings).toHaveBeenCalledWith({ memoryEnabled: false })
-    expect(mocks.trackMemoryClickMock).toHaveBeenCalledWith(
-      expect.objectContaining({ mode: 'chat_mode', sessionId: 'new' }),
-      false
-    )
   })
 
   test('explains the global store and links to agent settings', async () => {

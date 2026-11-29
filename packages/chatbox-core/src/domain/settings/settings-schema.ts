@@ -15,14 +15,13 @@ export { ModelProviderType } from '../../types/provider'
  * Document parser service type
  * - none: No parsing service, only supports basic text files (legacy mobile/web setting)
  * - local: Local parsing using built-in libraries (desktop default)
- * - chatbox-ai: Local-first parsing with Chatbox cloud fallback (mobile/web default)
  * - mineru: Third-party MinerU parsing service (desktop only)
  * - deepseek: DeepSeek OCR, authenticated with the DeepSeek model provider API key
  */
-export type DocumentParserType = 'none' | 'local' | 'chatbox-ai' | 'mineru' | 'deepseek'
+export type DocumentParserType = 'none' | 'local' | 'mineru' | 'deepseek'
 
 export const DocumentParserConfigSchema = z.object({
-  type: z.enum(['none', 'local', 'chatbox-ai', 'mineru', 'deepseek']),
+  type: z.enum(['none', 'local', 'mineru', 'deepseek']),
   mineru: z
     .object({
       apiToken: z.string(),
@@ -44,7 +43,7 @@ export const AgentModeEntrySchema = z.object({
 
 export const ProviderModelInfoSchema = z.object({
   modelId: z.string(),
-  // The provider id this model was resolved under (e.g. 'chatbox-ai', 'qwen').
+  // The provider id this model was resolved under (e.g. 'openai', 'qwen').
   // Stamped at model-resolution time (getModel); not part of persisted model lists.
   // Used to evaluate reasoning-control support with the same provider+model-id logic as the UI.
   providerId: z.string().optional().catch(undefined),
@@ -512,7 +511,6 @@ export const SettingsSchema = GlobalSessionSettingsSchema.extend({
   defaultEmbeddingModel: DefaultModelSelectionSchema,
   defaultRerankModel: DefaultModelSelectionSchema,
 
-  // chatboxai
   licenseKey: z.string().optional(),
   licenseInstances: z.record(z.string(), z.string()).optional().catch(undefined),
   licenseDetail: ChatboxAILicenseDetailSchema.optional().catch(undefined),
@@ -585,8 +583,6 @@ export const SettingsSchema = GlobalSessionSettingsSchema.extend({
 
   proxy: z.string().optional(), // 代理地址
 
-  allowReportingAndTracking: z.boolean().optional(), // 是否允许错误报告和事件追踪
-
   userAvatarKey: z.string().optional(), // 用户头像的 key
   defaultAssistantAvatarKey: z.string().optional(), // 默认助手头像的 key
   backgroundImageKey: z.string().optional(), // 应用背景图片的 key（本地上传）
@@ -628,7 +624,6 @@ export const SettingsSchema = GlobalSessionSettingsSchema.extend({
   mcp: MCPSettingsSchema,
   mobileSkillPreferences: z
     .object({
-      'chatbox-product-info': z.boolean().optional(),
       documents: z.boolean().optional(),
       spreadsheets: z.boolean().optional(),
       presentations: z.boolean().optional(),

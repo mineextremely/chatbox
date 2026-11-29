@@ -89,13 +89,6 @@ describe('mobile work document parsing', () => {
     expect(mocks.cloud).not.toHaveBeenCalled()
   })
 
-  it('requires a license before asking to upload', async () => {
-    mocks.license.mockReturnValue('')
-    await expect(parse('report.doc')).rejects.toThrow('Sign in to Chatbox AI')
-    expect(NiceModal.show).not.toHaveBeenCalled()
-    expect(mocks.cloud).not.toHaveBeenCalled()
-  })
-
   it('uses the attachment filename in cloud consent and upload', async () => {
     await parse('66696c653a31-42-report.doc')
     expect(mocks.cloud.mock.calls[0][1]).toMatchObject({ name: '42-report.doc' })

@@ -46,11 +46,8 @@ import type { ShortcutSetting } from 'src/shared/types'
 import { applyDevLaunchHashToUrl, buildDevLaunchHash, parseDevLaunchOptions } from '../shared/dev-launch'
 import type { FileEditRequest } from '../shared/file-edits'
 import { KNOWN_LOCAL_PARSER_ERROR_CODES } from '../shared/file-parse-errors'
-import { startChatboxAPIOriginProbing } from '../shared/request/chatboxai_pool'
 import { VIEW_IMAGE_MAX_READ_BYTES } from '../shared/tools/view-image'
-import { flushSentry, sentry } from './adapters/sentry'
 import { registerAgentPersonaHandlers } from './agent-persona/ipc-handlers'
-import * as analystic from './analystic-node'
 import { AppUpdater } from './app-updater'
 import * as autoLauncher from './autoLauncher'
 import { formatTooLargeFileRead, readRegularFileBytesBounded } from './bounded-file-read'
@@ -61,7 +58,6 @@ import { editTextFile, writeTextFile } from './file-mutations'
 import { parseFile } from './file-parser'
 import { isQuitForInstallRequested } from './installer-command'
 import Locale from './locales'
-import { mainFetch } from './main-fetch'
 import * as mcpIpc from './mcp/ipc-stdio-transport'
 import MenuBuilder from './menu'
 import { registerOAuthHandlers } from './oauth'
@@ -146,18 +142,11 @@ function reportMainProcessError(
     priority: 'critical' | 'high' | 'normal'
   }
 ) {
-  sentry.withScope((scope) => {
-    scope.setTag('component', context.domain)
-    scope.setTag('operation', context.operation)
-    scope.setTag('error_domain', context.domain)
-    scope.setTag('error_operation', context.operation)
-    scope.setTag('error_handled', String(context.handled))
-    scope.setTag('error_priority', context.priority)
-    for (const [key, value] of Object.entries(context.extras ?? {})) {
-      scope.setExtra(key, value)
-    }
-    sentry.captureException(error instanceof Error ? error : new Error(String(error)))
-  })
+  log.error(`${context.domain}/${context.operation} failed`, {
+    handled: context.handled,
+    priority: context.priority,
+    ...context.extras,
+  }, error instanceof Error ? error : new Error(String(error)))
 }
 
 let handlingFatalMainProcessError = false
@@ -173,7 +162,7 @@ process.on('uncaughtException', (error) => {
     operation: 'uncaught_exception',
     priority: 'critical',
   })
-  void flushSentry(2000).finally(() => process.exit(1))
+  process.exit(1)
 })
 
 const knowledgeBaseInitPromise =
@@ -756,8 +745,6 @@ if (quitForInstallRequested) {
   app
     .whenReady()
     .then(async () => {
-      // Main is a separate JS context from the renderer, so it selects its own Chatbox API origin.
-      startChatboxAPIOriginProbing({ fetch: mainFetch })
       await knowledgeBaseInitPromise
       await createWindow()
       startupWindowCreated = true
@@ -964,13 +951,6 @@ ipcMain.handle('ensureProxy', (event, json) => {
 ipcMain.handle('relaunch', () => {
   app.relaunch()
   app.quit()
-})
-
-ipcMain.handle('analysticTrackingEvent', (event, dataJson) => {
-  const data = JSON.parse(dataJson)
-  analystic.event(data.name, data.params).catch((e) => {
-    log.error('analystic_tracking_event', e)
-  })
 })
 
 ipcMain.handle('getConfig', (event) => {

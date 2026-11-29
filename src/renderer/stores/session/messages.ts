@@ -12,13 +12,12 @@ import {
 } from '@chatbox/core/application/session'
 import { withSessionGenerationLock } from '@chatbox/core/generation'
 import { isExpectedGenerationError } from '@shared/models/error-classification'
-import { BaseError, ChatboxAIAPIError } from '@shared/models/errors'
+import { BaseError } from '@shared/models/errors'
 import { extractStreamErrorMessage } from '@shared/models/utils/stream-error-message'
 import { supportsSessionGeneration } from '@shared/session/capabilities'
 import { cleanupSessionAttachments } from './attachment-cleanup'
 import { createMessage, type Message } from '@shared/types'
 import { countMessageWords } from '@shared/utils/message'
-import { normalizeErrorForSentry } from '@shared/utils/sentry_policy'
 import { createModel } from '@/adapters'
 import { rendererApplication, sessionRepository } from '@/app/renderer-application'
 import { getLogger } from '@/lib/utils'
@@ -27,7 +26,6 @@ import { getMessageProviderName, getModelDisplayName } from '@/packages/model-se
 import { estimateTokensFromMessages, type TokenModel } from '@/packages/token'
 import platform from '@/platform'
 import { clearMessageGenerationStopOperation } from '@/stores/generationStopOperations'
-import { reportError } from '@/utils/sentry'
 import { SESSION_ATTACHMENT_RAG_LOG_PREFIX } from '../../../shared/session-attachment-rag/logging'
 import { markSessionReplyFailed } from '../sessionActivityStore'
 import { ensureMessageFileSessionAttachment } from '../sessionAttachmentRagIndexing'
@@ -368,8 +366,6 @@ export async function submitNewUserMessageUnlocked(
   }
 
   const globalSettings = settingsStore.getState().getSettings()
-  const isPro = settingActions.isPro()
-  const remoteConfig = await settingActions.getRemoteConfig()
 
   // 根据需要，插入空白的回复消息
   let newAssistantMsg = createMessage('assistant', '')
@@ -379,7 +375,7 @@ export async function submitNewUserMessageUnlocked(
     }
     newAssistantMsg.status.push({
       type: 'sending_file',
-      mode: isPro ? 'advanced' : 'local',
+      mode: 'local',
     })
   }
   if (newUserMsg.links && newUserMsg.links.length > 0) {
@@ -388,7 +384,7 @@ export async function submitNewUserMessageUnlocked(
     }
     newAssistantMsg.status.push({
       type: 'loading_webpage',
-      mode: isPro ? 'advanced' : 'local',
+      mode: 'local',
     })
   }
   if (needGenerating) {
@@ -409,11 +405,7 @@ export async function submitNewUserMessageUnlocked(
     // 桌面版&手机端总是支持联网问答，不再需要检查模型是否支持
     const model = await createModel(settings)
     if (webBrowsing && platform.type === 'web' && !model.isSupportToolUse()) {
-      if (remoteConfig.setting_chatboxai_first) {
-        throw ChatboxAIAPIError.fromCodeName('model_not_support_web_browsing', 'model_not_support_web_browsing')
-      } else {
-        throw ChatboxAIAPIError.fromCodeName('model_not_support_web_browsing_2', 'model_not_support_web_browsing_2')
-      }
+      throw new Error('This model does not support web browsing')
     }
 
     // Files and links are now preprocessed in InputBox with storage keys, so no need to process them here
@@ -432,14 +424,9 @@ export async function submitNewUserMessageUnlocked(
     }
   } catch (err: unknown) {
     // 如果文件上传失败，一定会出现带有错误信息的回复消息
-    const error = normalizeErrorForSentry(err)
     const userFacingErrorMessage = extractStreamErrorMessage(err)
     if (!isExpectedGenerationError(err)) {
-      reportError(error, {
-        domain: 'session',
-        operation: 'submit_message',
-        priority: 'high',
-      })
+      log.error('session/submit_message failed', err)
     }
     let errorCode: number | undefined
     if (err instanceof BaseError) {

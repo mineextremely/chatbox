@@ -17,12 +17,12 @@ beforeEach(() => {
 })
 
 describe('Electron host settings recovery', () => {
-  it.each(['desktop', 'harmony'])('%s preserves recovered consent through hydration and updates', async (type) => {
+  it.each(['desktop', 'harmony'])('%s preserves recovered settings through hydration and updates', async (type) => {
     mocks.platform.type = type
-    const recovered = { ...createDefaultSettings(), allowReportingAndTracking: false }
+    const recovered = { ...createDefaultSettings(), fontSize: 13 }
     mocks.platform.getSettings.mockResolvedValue(recovered)
     const service = new SettingsService(new RendererSettingsStorage(), { isDesktopLike: true })
-    expect((await service.hydrate()).allowReportingAndTracking).toBe(false)
+    expect((await service.hydrate()).fontSize).toBe(13)
     expect(mocks.platform.getSettings).toHaveBeenCalledOnce()
     expect(mocks.storage.getItem).not.toHaveBeenCalled()
     expect(mocks.storage.setItem).not.toHaveBeenCalled()
@@ -31,7 +31,7 @@ describe('Electron host settings recovery', () => {
     await service.flushPersistence()
     expect(mocks.storage.setItem).toHaveBeenCalledWith(
       'settings',
-      expect.objectContaining({ allowReportingAndTracking: false, fontSize: 18 })
+      expect.objectContaining({ fontSize: 18 })
     )
     service.dispose()
   })
@@ -39,7 +39,6 @@ describe('Electron host settings recovery', () => {
   it('preserves first-run defaults', async () => {
     mocks.platform.getSettings.mockResolvedValue(createDefaultSettings())
     const service = new SettingsService(new RendererSettingsStorage(), { isDesktopLike: true })
-    expect((await service.hydrate()).allowReportingAndTracking).toBe(true)
     expect(mocks.storage.setItem).not.toHaveBeenCalled()
     service.dispose()
   })

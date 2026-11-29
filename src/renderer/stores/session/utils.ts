@@ -3,19 +3,15 @@ import { ApiError, BaseError, NetworkError, OCRError } from '@shared/models/erro
 import { extractStreamErrorMessage } from '@shared/models/utils/stream-error-message'
 import type { AgentModeValue, Message, SessionSettings, SessionType, Settings } from '@shared/types'
 import { resolveCommandApprovalMode } from '@shared/types/command-execution'
-import { normalizeErrorForSentry } from '@shared/utils/sentry_policy'
 import { identity, pickBy } from 'lodash'
-import { normalizePlausibleModel, normalizePlausibleProvider } from '@/analytics/plausible'
-import { bucketCount, toBooleanString } from '@/analytics/values'
+import { getLogger } from '@/lib/utils'
 import { captureAgentModeException } from '@/observability/agent-mode'
 import { getMessageProviderName, getModelDisplayName } from '@/packages/model-setting-utils'
-import platform from '@/platform'
-import { reportError } from '@/utils/sentry'
-import { trackEvent } from '@/utils/track'
 import { uiStore } from '../uiStore'
-import { getSessionAgentModeEntry } from './agent-mode'
 import type { AgentModeEntrySource } from './types'
 import { resolveWebBrowsingMode } from './web-browsing'
+
+const log = getLogger('generation')
 
 /**
  * Get session-level web browsing setting
@@ -24,55 +20,6 @@ import { resolveWebBrowsingMode } from './web-browsing'
 export function getSessionWebBrowsing(sessionId: string, provider: string | undefined): boolean {
   const { sessionWebBrowsingMap, newSessionWebBrowsingDefault } = uiStore.getState()
   return resolveWebBrowsingMode(sessionId, provider, sessionWebBrowsingMap, newSessionWebBrowsingDefault)
-}
-
-/**
- * Track generation event.
- * Runs in the message-send critical path, so it must never throw.
- */
-export function trackGenerateEvent(
-  sessionId: string,
-  settings: SessionSettings,
-  globalSettings: Settings,
-  sessionType: SessionType | undefined,
-  options?: { operationType?: 'send_message' | 'regenerate'; agentModeEntrySource?: AgentModeEntrySource }
-) {
-  try {
-    const providerIdentifier = normalizePlausibleProvider(settings.provider)
-    const modelIdentifier = normalizePlausibleModel(settings.provider, settings.modelId)
-
-    const webBrowsing = getSessionWebBrowsing(sessionId, settings.provider)
-    const agentModeEntry = getSessionAgentModeEntry(sessionId, { settings })
-    const agentModeActive = platform.isDesktopLike && agentModeEntry.value === 'on'
-    const agentModeEntrySource: AgentModeEntrySource =
-      options?.agentModeEntrySource ??
-      (agentModeActive ? (agentModeEntry.locked ? 'locked_session' : 'manual') : 'none')
-    const sessionKnowledgeBaseMap = uiStore.getState().sessionKnowledgeBaseMap
-    const knowledgeBaseEnabled = Boolean(sessionKnowledgeBaseMap[sessionId])
-    const enabledMcpCount =
-      (globalSettings.mcp?.servers?.filter((server) => server.enabled).length ?? 0) +
-      (globalSettings.mcp?.enabledBuiltinServers?.length ?? 0)
-    const enabledSkillCount = globalSettings.skills?.enabledSkillNames?.length ?? 0
-    const workingDirectoryCount = settings.workingDirectories?.filter((dir) => dir.trim().length > 0).length ?? 0
-
-    trackEvent('generate', {
-      provider: providerIdentifier,
-      model: modelIdentifier,
-      operation_type: options?.operationType || 'unknown',
-      web_browsing_enabled: webBrowsing ? 'true' : 'false',
-      session_type: sessionType || 'chat',
-      agent_mode: agentModeEntry.value,
-      agent_mode_active: toBooleanString(agentModeActive),
-      agent_mode_entry_source: agentModeEntrySource,
-      agent_full_access_enabled: toBooleanString(resolveCommandApprovalMode(settings) === 'full_access'),
-      has_knowledge_base: toBooleanString(knowledgeBaseEnabled),
-      enabled_mcp_count: bucketCount(enabledMcpCount),
-      enabled_skill_count: bucketCount(enabledSkillCount),
-      working_directory_count: bucketCount(workingDirectoryCount),
-    })
-  } catch (error) {
-    console.warn('trackGenerateEvent failed:', error)
-  }
 }
 
 /**
@@ -112,31 +59,26 @@ export function handleGenerationError(
   err: unknown,
   targetMsg: Message,
   settings: SessionSettings,
-  sentryContext?: { operationType?: 'send_message' | 'regenerate'; agentMode?: AgentModeValue }
+  errorContext?: { operationType?: 'send_message' | 'regenerate'; agentMode?: AgentModeValue }
 ): Message {
-  const error = normalizeErrorForSentry(err)
+  const error = err instanceof Error ? err : new Error(typeof err === 'string' ? err : 'Non-Error generation failure')
   const userFacingErrorMessage = extractStreamErrorMessage(err)
   if (!isExpectedGenerationError(err)) {
-    if (sentryContext?.agentMode === 'on') {
+    if (errorContext?.agentMode === 'on') {
       captureAgentModeException(error, {
         operation: 'generation',
         provider: settings.provider,
         model: settings.modelId,
-        agentMode: sentryContext.agentMode,
+        agentMode: errorContext.agentMode,
         fullAccess: resolveCommandApprovalMode(settings) === 'full_access',
-        operationType: sentryContext.operationType,
+        operationType: errorContext.operationType,
       })
     } else {
-      reportError(error, {
-        domain: 'ai-generation',
-        operation: sentryContext?.operationType ?? 'generation',
-        priority: 'high',
-        tags: settings.provider
-          ? {
-              provider: settings.provider.startsWith('custom-provider-') ? 'custom' : settings.provider,
-            }
-          : undefined,
-      })
+      log.error('ai-generation/generation failed', {
+        operation: errorContext?.operationType ?? 'generation',
+        provider: settings.provider,
+        modelId: settings.modelId,
+      }, error)
     }
   }
 

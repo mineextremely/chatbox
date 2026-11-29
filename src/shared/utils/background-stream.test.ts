@@ -133,25 +133,6 @@ describe('native mailbox fetch', () => {
     expect(bridge.start).toHaveBeenCalledTimes(1)
     expect(bridge.release).toHaveBeenCalledTimes(1)
   })
-  it('preserves Chatbox quota error classification through the shared request adapter', async () => {
-    const bridge = mailbox([])
-    bridge.read = vi.fn(async () => ({
-      status: 403,
-      done: true,
-      headers: { 'x-request-id': 'quota-request' },
-      chunks: [{ sequence: 1, base64: btoa(JSON.stringify({ error: { code: 'token_quota_exhausted' } })) }],
-    }))
-    const afetch = createAfetch({ type: 'mobile', platform: 'android', os: 'android', version: 'test' }, (url, init) =>
-      backgroundStreamFetch(bridge, String(url), init)
-    )
-    await expect(afetch('https://example.test', {}, { parseChatboxRemoteError: true, retry: 0 })).rejects.toMatchObject(
-      {
-        code: 10004,
-        requestId: 'quota-request',
-      }
-    )
-    expect(bridge.start).toHaveBeenCalledTimes(1)
-  })
   it('falls back only when native explicitly declines before dispatch', async () => {
     const bridge = mailbox([])
     bridge.start = vi.fn(async () => ({ started: false }))

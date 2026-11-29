@@ -42,7 +42,7 @@ import {
   finalizeReasoningDuration,
 } from './content-part-accumulator'
 import { isExpectedGenerationError } from './error-classification'
-import { ApiError, BaseError, ChatboxAIAPIError, NetworkError } from './errors'
+import { ApiError, BaseError, NetworkError } from './errors'
 import { toMessageUsage } from './message-usage'
 import { wrapOpenAICompatibleNonStreamingModel } from './openai-compatible-non-streaming'
 import { openAIResponsesToolStrictMiddleware } from './openai-responses-tool-strict'
@@ -290,39 +290,13 @@ export default abstract class AbstractAISDKModel implements ModelInterface {
     try {
       return await this._callChatCompletion(messages, options)
     } catch (e) {
-      if (e instanceof ChatboxAIAPIError) {
-        throw e
-      }
-      // 如果当前模型不支持图片输入，抛出对应的错误
-      if (
-        e instanceof ApiError &&
-        e.message.includes('Invalid content type. image_url is only supported by certain models.')
-      ) {
-        // 根据当前 IP，判断是否在错误中推荐 Chatbox AI 4
-        const remoteConfig = this.dependencies.getRemoteConfig()
-        if (remoteConfig.setting_chatboxai_first) {
-          throw ChatboxAIAPIError.fromCodeName('model_not_support_image', 'model_not_support_image')
-        } else {
-          throw ChatboxAIAPIError.fromCodeName('model_not_support_image', 'model_not_support_image_2')
-        }
-      }
 
-      // Provider/API/network failures are expected user-facing outcomes. Report only
-      // unexpected client/runtime failures, and never attach prompts or request options.
+      // Provider/API/network failures are expected user-facing outcomes. Only log
+      // unexpected client/runtime failures locally, never prompts or request options.
       if (!isExpectedGenerationError(e)) {
         const providerId = this.options.model.providerId
         const providerTag = providerId?.startsWith('custom-provider-') ? 'custom' : providerId || 'unknown'
-        this.dependencies.sentry.withScope((scope) => {
-          scope.setTag('component', 'ai-provider')
-          scope.setTag('operation', 'chat_completion')
-          scope.setTag('error_domain', 'ai-provider')
-          scope.setTag('error_operation', 'chat_completion')
-          scope.setTag('error_priority', 'high')
-          scope.setTag('error_handled', 'true')
-          scope.setTag('provider_name', providerTag)
-          scope.setExtra('messageCount', messages.length)
-          this.dependencies.sentry.captureException(e)
-        })
+        console.error('ai-provider/chat_completion failed', { provider: providerTag, messageCount: messages.length })
       }
       throw e
     }
@@ -747,9 +721,6 @@ export default abstract class AbstractAISDKModel implements ModelInterface {
       throw new ApiError(`Error from ${this.name}${context}`, responseBody, error.statusCode)
     }
     if (error instanceof ApiError || error instanceof NetworkError) {
-      throw error
-    }
-    if (error instanceof ChatboxAIAPIError) {
       throw error
     }
     // Mid-stream provider errors are often plain objects ({ message, type, code });

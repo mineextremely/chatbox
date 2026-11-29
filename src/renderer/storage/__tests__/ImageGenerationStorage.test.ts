@@ -10,7 +10,7 @@ const record: ImageGeneration = {
   referenceImages: [],
   generatedImages: ['picture:image-gen:record-1'],
   createdAt: 1,
-  model: { provider: 'chatbox-ai', modelId: 'gpt-image-1' },
+  model: { provider: 'openai', modelId: 'gpt-image-1' },
   status: 'done',
 }
 

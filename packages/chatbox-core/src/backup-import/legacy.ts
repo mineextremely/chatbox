@@ -150,11 +150,11 @@ export function convertSession(
   ) {
     let provider = settings.aiProvider ?? globals.aiProvider
     if (input.type === 'picture') {
-      const allowed = new Set<string>([ModelProviderEnum.ChatboxAI, ModelProviderEnum.OpenAI, ModelProviderEnum.Azure])
+      const allowed = new Set<string>([ModelProviderEnum.OpenAI, ModelProviderEnum.Azure])
       provider =
         typeof globals.aiProvider === 'string' && allowed.has(globals.aiProvider)
           ? globals.aiProvider
-          : ModelProviderEnum.ChatboxAI
+          : ModelProviderEnum.OpenAI
       settings = {
         ...settings,
         provider,

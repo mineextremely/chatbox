@@ -109,10 +109,6 @@ vi.mock('@/platform', () => ({
   },
 }))
 
-const trackAgentModeFullAccessBypassMock = vi.fn()
-vi.mock('@/analytics/agent-mode', () => ({
-  trackAgentModeFullAccessBypass: (...args: unknown[]) => trackAgentModeFullAccessBypassMock(...args),
-}))
 
 vi.mock('@/packages/mcp/controller', () => ({
   mcpController: {
@@ -1141,7 +1137,6 @@ describe('buildToolsForSession', () => {
       approvalSource: 'full_access',
     })
     expect(executeResult).toMatchObject({ success: true, exitCode: 0, stdout: 'ok', stderr: '' })
-    expect(trackAgentModeFullAccessBypassMock).toHaveBeenCalledWith({ tool: 'user_exec' })
   })
 
   test('agentFullAccess=false requests user_exec approval', async () => {
@@ -1171,7 +1166,6 @@ describe('buildToolsForSession', () => {
       toolCallId: 'tool-call-2',
       approvalSource: 'ai',
     })
-    expect(trackAgentModeFullAccessBypassMock).not.toHaveBeenCalled()
   })
 
   test('always_ask pauses legacy user_exec without running smart approval', async () => {
@@ -1491,37 +1485,6 @@ describe('chatbox_cli tool', () => {
     expect(disabled.tools.chatbox_cli).toBeUndefined()
   })
 
-  test('returns masked license status for CLI-style command', async () => {
-    const model = createMockModel()
-    const onAgentModeActivated = vi.fn()
-    settingsState.licenseKey = 'license-key-secret-1234'
-    settingsState.licenseActivationMethod = 'manual'
-    settingsState.licensePlanName = 'Chatbox AI Pro'
-
-    getSettingsMock.mockReturnValue({
-      skills: { enabledSkillNames: ['chatbox-product-info'] },
-    })
-
-    const result = await buildToolsForSession(model, {
-      webBrowsing: false,
-      messages: [],
-      agentMode: 'on',
-      onAgentModeActivated,
-    })
-    if (!result.tools.chatbox_cli.execute) throw new Error('chatbox_cli execute missing')
-
-    const executeResult = await result.tools.chatbox_cli.execute({ command: 'chatbox account status' }, {} as never)
-
-    expect(onAgentModeActivated).toHaveBeenCalledTimes(1)
-    expect(executeResult).toMatchObject({
-      licenseConfigured: true,
-      licenseKey: 'configured (...1234)',
-      activationMethod: 'manual',
-      plan: { name: 'Chatbox AI Pro' },
-    })
-    expect(JSON.stringify(executeResult)).not.toContain('license-key-secret-1234')
-  })
-
   test('advertises the structured command hierarchy through capabilities', async () => {
     const model = createMockModel()
     getSettingsMock.mockReturnValue({
@@ -1540,7 +1503,7 @@ describe('chatbox_cli tool', () => {
     expect(executeResult).toMatchObject({
       ok: true,
       command: 'capabilities',
-      domains: ['account', 'settings', 'chats', 'image'],
+      domains: ['settings', 'chats', 'image'],
     })
   })
 })

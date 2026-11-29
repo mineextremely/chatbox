@@ -1,4 +1,4 @@
-import { reportError } from '@/utils/sentry'
+import { getLogger } from '@/lib/utils'
 import type { Message } from '../../shared/types'
 import { TOKEN_CACHE_KEYS, type TokenCacheKey } from '../../shared/types/session'
 import { getMessageText, isEmptyMessage } from '../../shared/utils/message'
@@ -12,6 +12,8 @@ import {
 } from './token-estimation/tokenizer'
 
 export { estimateDeepSeekTokens, estimateTokens, getTokenizerType, isDeepSeekModel, type TokenModel }
+
+const log = getLogger('token')
 
 export function getTokenCacheKey(model?: TokenModel): TokenCacheKey {
   if (isDeepSeekModel(model)) {
@@ -107,10 +109,7 @@ export function estimateTokensFromMessages(
     // ret += 3 // every reply is primed with <|start|>assistant<|message|>
     return ret
   } catch (e) {
-    reportError(e, {
-      domain: 'token-estimation',
-      operation: 'estimate_messages',
-    })
+    log.error('token-estimation/estimate_messages failed', e)
     return 0
   }
 }

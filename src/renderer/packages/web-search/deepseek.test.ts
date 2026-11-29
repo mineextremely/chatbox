@@ -1,4 +1,3 @@
-import { ChatboxAIAPIError } from '@shared/models/errors'
 import { describe, expect, it, vi } from 'vitest'
 import { DeepSeekSearch } from './deepseek'
 
@@ -34,8 +33,8 @@ describe('DeepSeekSearch.parseLink', () => {
     )
 
     const error = await search.parseLink('https://example.com').catch((e: unknown) => e)
-    expect(error).toBeInstanceOf(ChatboxAIAPIError)
-    expect((error as ChatboxAIAPIError).detail.name).toBe('parse_link_failed')
+    expect(error).toBeInstanceOf(Error)
+    expect((error as Error).message).toContain('parse_link_failed')
     expect((error as Error).message).toContain('402')
     expect((error as Error).message).toContain('Insufficient Balance')
   })
@@ -45,7 +44,7 @@ describe('DeepSeekSearch.parseLink', () => {
     const fetchSpy = vi.spyOn(search, 'fetch')
 
     const error = await search.parseLink('https://user:pass@example.com').catch((e: unknown) => e)
-    expect((error as ChatboxAIAPIError).detail.name).toBe('parse_link_failed')
+    expect((error as Error).message).toContain('parse_link_failed')
     expect((error as Error).message).toContain('DeepSeek fetch only accepts')
     expect(fetchSpy).not.toHaveBeenCalled()
   })

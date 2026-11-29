@@ -1,13 +1,12 @@
 import { getProviderDefinition } from '../providers/registry'
 import type { SessionSettings, Settings } from '../types'
-import { ModelProviderEnum } from '../types/provider'
 
 /** Display the configured recipient while keeping authorization identity independent of its name. */
 export function workModelDisclosure(
   settings: Pick<SessionSettings, 'provider' | 'modelId'>,
   globalSettings: Pick<Settings, 'providers' | 'customProviders'>
 ): { modelName: string; modelIdentity: string } {
-  const providerId = settings.provider ?? ModelProviderEnum.ChatboxAI
+  const providerId = settings.provider ?? ''
   const modelId = settings.modelId ?? ''
   const providerName =
     globalSettings.customProviders?.find((provider) => provider.id === providerId)?.name?.trim() ||

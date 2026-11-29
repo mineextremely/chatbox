@@ -9,11 +9,9 @@ import { projectSessionMeta, type SessionSearchOptions, SessionSearchService } f
 import { isActionAvailableInMode, resolveSessionMode } from '@chatbox/core/session/mode-policy'
 import { isSessionAttachmentRagSupportedFilePath, isSupportedFile, isTextFilePath } from '@shared/file-extensions'
 import {
-  CHATBOX_AI_PARSER_LICENSE_KEY_REQUIRED_ERROR,
   EMPTY_ATTACHMENT_CONTENT_ERROR,
   NON_RECOVERABLE_LOCAL_PARSER_ERROR_CODES,
 } from '@shared/file-parse-errors'
-import { ChatboxAIAPIError } from '@shared/models/errors'
 import {
   DEEPSEEK_OCR_MAX_FILE_SIZE,
   getDeepSeekParserErrorCode,
@@ -43,13 +41,10 @@ import storage from '@/storage'
 import { nonSessionStorageKey } from '@/storage/non-session-key'
 import { StorageKeyGenerator } from '@/storage/StoreStorage'
 import { authInfoStore } from '@/stores/authInfoStore'
-import { getChatboxAIParserAccountError } from '@/utils/file-parse-error'
-import { reportError } from '@/utils/sentry'
 import * as defaults from '../../shared/defaults'
 import { SESSION_ATTACHMENT_RAG_LOG_PREFIX } from '../../shared/session-attachment-rag/logging'
 import { createMessage, type Message, SessionSettingsSchema, TOKEN_CACHE_KEYS } from '../../shared/types'
 import type { AttachmentPreparationResult, PreprocessedFile } from '../types/input-box'
-import { resolveChatboxLicenseDefaultModel } from './defaultChatModel'
 import { lastUsedModelStore } from './lastUsedModelStore'
 import { getSessionAgentModeEntry } from './session/agent-mode'
 import { SESSION_ATTACHMENT_RAG_LARGE_ATTACHMENT_WARNING } from './sessionAttachmentRagErrors'
@@ -57,11 +52,9 @@ import * as settingActions from './settingActions'
 import { getPlatformDefaultDocumentParser, settingsStore } from './settingsStore'
 
 export {
-  isSessionAttachmentRagAuthError,
   isSessionAttachmentRagIndexingError,
   SESSION_ATTACHMENT_RAG_LARGE_ATTACHMENT_WARNING,
   SESSION_ATTACHMENT_RAG_PARSED_CONTENT_TOO_LARGE_ERROR,
-  SESSION_ATTACHMENT_RAG_REQUIRES_CHATBOX_AI_ERROR,
   SESSION_ATTACHMENT_RAG_REQUIRES_KNOWLEDGE_BASE_ERROR,
   SESSION_ATTACHMENT_RAG_REQUIRES_TOOL_USE_MODEL_ERROR,
 } from './sessionAttachmentRagErrors'
@@ -111,14 +104,11 @@ class FilePreprocessFailure extends Error {
 }
 
 const EXPECTED_FILE_PREPROCESS_ERROR_CODES = new Set([
-  'chatbox_ai_parser_failed',
-  CHATBOX_AI_PARSER_LICENSE_KEY_REQUIRED_ERROR,
   'deepseek_insufficient_balance',
   'deepseek_parser_api_key_required',
   'deepseek_parser_file_too_large',
   'document_parser_not_configured',
   EMPTY_ATTACHMENT_CONTENT_ERROR,
-  'license_key_required',
   'local_parser_failed',
   'mineru_api_token_required',
   'parsing_cancelled',
@@ -138,80 +128,8 @@ function isStorageQuotaError(error: unknown): boolean {
   )
 }
 
-function getSafeFileExtension(fileName: string): string {
-  const match = fileName.match(/\.([a-z0-9]{1,12})$/i)
-  return match?.[1].toLowerCase() ?? 'none'
-}
-
-function getFileSizeBucket(size: number): string {
-  if (size < 100 * 1024) return 'under_100_kb'
-  if (size < 1024 * 1024) return '100_kb_to_1_mb'
-  if (size < 10 * 1024 * 1024) return '1_mb_to_10_mb'
-  if (size < 50 * 1024 * 1024) return '10_mb_to_50_mb'
-  return 'over_50_mb'
-}
-
-function getSafeErrorType(error: unknown): string {
-  const name = error instanceof Error ? error.name : typeof error
-  return /^[a-z][a-z0-9]{0,39}$/i.test(name) ? name : 'unknown'
-}
-
-function createSafeReportedError(error: unknown, errorCode: string): Error {
-  const reportedError = new Error(errorCode)
-  if (error instanceof Error && error.stack) {
-    const stackFrames = error.stack.split('\n').filter((line) => /^\s+at\s/.test(line))
-    if (stackFrames.length > 0) {
-      reportedError.stack = [`Error: ${errorCode}`, ...stackFrames].join('\n')
-    }
-  }
-  return reportedError
-}
-
-function getStorageEstimateBucket(bytes: number | undefined): string {
-  if (bytes === undefined) return 'unknown'
-  if (bytes < 100 * 1024 * 1024) return 'under_100_mb'
-  if (bytes < 1024 * 1024 * 1024) return '100_mb_to_1_gb'
-  if (bytes < 10 * 1024 * 1024 * 1024) return '1_gb_to_10_gb'
-  return 'over_10_gb'
-}
-
-async function getStorageEstimateTags(): Promise<Record<string, string>> {
-  try {
-    const estimate = await navigator.storage?.estimate?.()
-    if (!estimate) return {}
-    const quota = estimate.quota ?? 0
-    const usage = estimate.usage ?? 0
-    return {
-      storage_quota_bucket: getStorageEstimateBucket(estimate.quota),
-      storage_usage_bucket: getStorageEstimateBucket(estimate.usage),
-      storage_usage_ratio: quota > 0 ? String(Math.min(100, Math.round((usage / quota) * 100))) : 'unknown',
-    }
-  } catch {
-    return {}
-  }
-}
-
-async function reportFilePreprocessFailure(
-  file: File,
-  failure: FilePreprocessFailure,
-  extraTags?: Record<string, string | number>
-): Promise<void> {
-  const storageTags = failure.code === FILE_STORAGE_QUOTA_EXCEEDED_ERROR ? await getStorageEstimateTags() : {}
-  reportError(createSafeReportedError(failure.originalError, failure.code), {
-    domain: 'file-attachment',
-    operation: 'preprocess-file',
-    priority: 'high',
-    tags: {
-      error_type: getSafeErrorType(failure.originalError),
-      file_extension: getSafeFileExtension(file.name),
-      file_size_bucket: getFileSizeBucket(file.size),
-      platform_type: platform.type,
-      preprocess_stage: failure.stage,
-      user_error_code: failure.code,
-      ...storageTags,
-      ...extraTags,
-    },
-  })
+function reportFilePreprocessFailure(failure: FilePreprocessFailure): void {
+  log.error('file-attachment/preprocess-file failed', failure.originalError)
 }
 
 function normalizeFilePreprocessFailure(error: unknown, stage: FilePreprocessStage): FilePreprocessFailure | undefined {
@@ -221,7 +139,7 @@ function normalizeFilePreprocessFailure(error: unknown, stage: FilePreprocessSta
   }
 
   const errorCode = error instanceof Error ? error.message : ''
-  if (EXPECTED_FILE_PREPROCESS_ERROR_CODES.has(errorCode) || getChatboxAIParserAccountError(errorCode)) return undefined
+  if (EXPECTED_FILE_PREPROCESS_ERROR_CODES.has(errorCode)) return undefined
   return new FilePreprocessFailure(FILE_PREPROCESS_FAILED_ERROR, stage, error)
 }
 
@@ -286,34 +204,6 @@ function hasParsedText(content: string): boolean {
   return content.trim().length > 0
 }
 
-type LocalParserFallbackOptions = {
-  allowChatboxAIFallback?: boolean
-  forceChatboxAIFallback?: boolean
-}
-
-function canFallbackToChatboxAI(): boolean {
-  return Boolean(settingActions.getLicenseKey())
-}
-
-function isChatboxAIFallbackAllowed(options: LocalParserFallbackOptions): boolean {
-  return Boolean(options.forceChatboxAIFallback) || options.allowChatboxAIFallback !== false
-}
-
-function requireChatboxAIParserLicense(): never {
-  throw new Error(CHATBOX_AI_PARSER_LICENSE_KEY_REQUIRED_ERROR)
-}
-
-function hasUsableSessionAttachmentRagLicense(): boolean {
-  const settings = settingsStore.getState()
-  if (!settings.licenseKey) {
-    return false
-  }
-  if (settings.licenseActivationMethod === 'login') {
-    return !!authInfoStore.getState().getTokens()
-  }
-  return true
-}
-
 function hasDefaultSessionAttachmentEmbeddingModel(): boolean {
   const defaultEmbeddingModel = settingsStore.getState().defaultEmbeddingModel
   return Boolean(defaultEmbeddingModel?.provider && defaultEmbeddingModel.model)
@@ -327,42 +217,24 @@ function getDefaultSessionAttachmentEmbeddingModelLabel(): string {
 }
 
 async function canUseSessionAttachmentRag(): Promise<boolean> {
-  const licenseKey = settingActions.getLicenseKey() || ''
-  const hasUsableLicense = hasUsableSessionAttachmentRagLicense()
   const hasDefaultEmbeddingModel = hasDefaultSessionAttachmentEmbeddingModel()
-  const capabilityCacheKey = `${licenseKey}:${hasUsableLicense ? 'active' : 'inactive'}:${
-    hasDefaultEmbeddingModel ? 'default-embedding' : 'no-default-embedding'
-  }`
+  const capabilityCacheKey = hasDefaultEmbeddingModel ? 'default-embedding' : 'no-default-embedding'
   if (sessionRagCapabilityCache?.key === capabilityCacheKey) {
-    log.debug(
-      `${SESSION_ATTACHMENT_RAG_LOG_PREFIX} Capability cache hit: embedding=${sessionRagCapabilityCache.value}, hasLicense=${Boolean(licenseKey)}`
-    )
+    log.debug(`${SESSION_ATTACHMENT_RAG_LOG_PREFIX} Capability cache hit: embedding=${sessionRagCapabilityCache.value}`)
     return sessionRagCapabilityCache.value
   }
 
   if (hasDefaultEmbeddingModel) {
     log.debug(
-      `${SESSION_ATTACHMENT_RAG_LOG_PREFIX} Capability enabled by default embedding model, hasLicense=${Boolean(licenseKey)}, platform=${platform.type}, embeddingModel=${getDefaultSessionAttachmentEmbeddingModelLabel()}`
+      `${SESSION_ATTACHMENT_RAG_LOG_PREFIX} Capability enabled by default embedding model, platform=${platform.type}, embeddingModel=${getDefaultSessionAttachmentEmbeddingModelLabel()}`
     )
     sessionRagCapabilityCache = { key: capabilityCacheKey, value: true }
     return true
   }
 
-  if (!hasUsableLicense) {
-    log.debug(
-      `${SESSION_ATTACHMENT_RAG_LOG_PREFIX} Capability skipped: missing active Chatbox license, hasLicense=${Boolean(licenseKey)}, method=${settingsStore.getState().licenseActivationMethod ?? 'none'}, platform=${platform.type}`
-    )
-    sessionRagCapabilityCache = { key: capabilityCacheKey, value: false }
-    return false
-  }
-
-  const value = !!(await remote.getSessionRagConfig({ licenseKey: licenseKey || undefined }).catch(() => undefined))
-    ?.capabilities?.session_attachment_embedding
-  log.debug(
-    `${SESSION_ATTACHMENT_RAG_LOG_PREFIX} Capability fetched: embedding=${value}, hasLicense=${Boolean(licenseKey)}, platform=${platform.type}`
-  )
-  sessionRagCapabilityCache = { key: capabilityCacheKey, value }
-  return value
+  log.debug(`${SESSION_ATTACHMENT_RAG_LOG_PREFIX} Capability skipped: no default embedding model, platform=${platform.type}`)
+  sessionRagCapabilityCache = { key: capabilityCacheKey, value: false }
+  return false
 }
 
 /**
@@ -387,51 +259,10 @@ async function parseFileWithLocalParser(file: File): Promise<ParsedAttachmentCon
   }
 }
 
-async function fallbackToChatboxAIParser(
-  file: File,
-  reason: 'local_parser_failed' | 'empty_content'
-): Promise<ParsedAttachmentContent> {
-  log.warn(`Falling back to Chatbox AI parser for "${file.name}" due to ${reason}`)
-
-  try {
-    return await parseFileWithChatboxAI(file)
-  } catch (error) {
-    log.error(`Chatbox AI fallback parsing failed for "${file.name}":`, error)
-    if (isStorageQuotaError(error)) {
-      throw new FilePreprocessFailure(FILE_STORAGE_QUOTA_EXCEEDED_ERROR, 'cloud_parse', error)
-    }
-    if (error instanceof ChatboxAIAPIError && getChatboxAIParserAccountError(error.detail.name)) {
-      throw new Error(error.detail.name)
-    }
-    if (
-      error instanceof Error &&
-      (error.message === EMPTY_ATTACHMENT_CONTENT_ERROR ||
-        error.message === CHATBOX_AI_PARSER_LICENSE_KEY_REQUIRED_ERROR ||
-        error.message === 'license_key_required')
-    ) {
-      throw error
-    }
-    throw new Error('chatbox_ai_parser_failed')
-  }
-}
-
-function shouldFallbackToChatboxAI(options: LocalParserFallbackOptions): boolean {
-  return isChatboxAIFallbackAllowed(options) && canFallbackToChatboxAI()
-}
-
-async function parseFileWithLocalFallback(
-  file: File,
-  options: LocalParserFallbackOptions = {}
-): Promise<ParsedAttachmentContent> {
+async function parseFileWithLocalFallback(file: File): Promise<ParsedAttachmentContent> {
   try {
     const result = await parseFileWithLocalParser(file)
     if (!hasParsedText(result.content)) {
-      if (shouldFallbackToChatboxAI(options)) {
-        return await fallbackToChatboxAIParser(file, 'empty_content')
-      }
-      if (isChatboxAIFallbackAllowed(options)) {
-        requireChatboxAIParserLicense()
-      }
       throw new FilePreprocessFailure(
         EMPTY_ATTACHMENT_CONTENT_ERROR,
         'local_parse',
@@ -446,12 +277,6 @@ async function parseFileWithLocalFallback(
       throw error
     }
 
-    if (error instanceof Error && error.message === CHATBOX_AI_PARSER_LICENSE_KEY_REQUIRED_ERROR) {
-      throw error
-    }
-
-    // Encrypted or oversized PDFs cannot be recovered by the cloud parser either,
-    // so surface the specific error directly instead of wasting a fallback upload.
     const errorCode = error instanceof Error ? error.message : ''
     if (NON_RECOVERABLE_LOCAL_PARSER_ERROR_CODES.has(errorCode)) {
       throw error
@@ -461,41 +286,10 @@ async function parseFileWithLocalFallback(
       throw new FilePreprocessFailure(FILE_STORAGE_QUOTA_EXCEEDED_ERROR, 'local_parse', error)
     }
 
-    if (shouldFallbackToChatboxAI(options)) {
-      return await fallbackToChatboxAIParser(file, 'local_parser_failed')
-    }
-
-    if (isChatboxAIFallbackAllowed(options)) {
-      requireChatboxAIParserLicense()
-    }
-
     if (errorCode === 'local_parser_failed') {
       throw error
     }
     throw new FilePreprocessFailure('local_parser_failed', 'local_parse', error)
-  }
-}
-
-/**
- * Parse file using Chatbox AI cloud service
- */
-async function parseFileWithChatboxAI(file: File): Promise<ParsedAttachmentContent> {
-  const licenseKey = settingActions.getLicenseKey()
-  if (!licenseKey) {
-    requireChatboxAIParserLicense()
-  }
-  const uploadedKey = await remote.uploadAndCreateUserFile(licenseKey, file)
-
-  // Get uploaded file content
-  const content = (await storage.getBlob(uploadedKey).catch(() => '')) || ''
-
-  try {
-    if (!hasParsedText(content)) {
-      throw new Error(EMPTY_ATTACHMENT_CONTENT_ERROR)
-    }
-    return { content, tokenCountMap: {}, parserType: 'chatbox-ai' }
-  } finally {
-    await storage.delBlob(uploadedKey).catch(() => undefined)
   }
 }
 
@@ -595,9 +389,7 @@ async function parsePickedAsset(
 
   if (isTextFile) {
     log.debug(`Text file detected, using local parser: ${asset.name}`)
-    return parseFileWithLocalFallback(file, {
-      allowChatboxAIFallback: options.source !== 'pasted-text',
-    })
+    return parseFileWithLocalFallback(file)
   }
 
   const parserConfig = getEffectiveDocumentParserConfig()
@@ -607,8 +399,6 @@ async function parsePickedAsset(
       throw new Error('document_parser_not_configured')
     case 'local':
       return parseFileWithLocalFallback(file)
-    case 'chatbox-ai':
-      return parseFileWithLocalFallback(file, { forceChatboxAIFallback: true })
     case 'mineru': {
       const apiToken = parserConfig.mineru?.apiToken
       if (!apiToken) {
@@ -775,27 +565,18 @@ async function prepareFileAttachmentAccepted(
     } catch (error) {
       const failure = error instanceof FilePreprocessFailure ? error : undefined
       if (failure?.code !== FILE_STORAGE_QUOTA_EXCEEDED_ERROR) {
-        if (failure) await reportFilePreprocessFailure(file, failure)
+        if (failure) reportFilePreprocessFailure(failure)
         return buildFilePreprocessErrorResult(file, error)
       }
 
-      const freedBlobCount = await tryFreeOrphanedBlobs()
-      const cleanupTags: Record<string, string | number> =
-        freedBlobCount === undefined ? { cleanup_outcome: 'cleanup_failed' } : { freed_blob_count: freedBlobCount }
-
+      await tryFreeOrphanedBlobs()
       try {
         const result = await prepareFileAttachmentOnce(file, asset, options)
-        await reportFilePreprocessFailure(file, failure, {
-          quota_recovery: 'recovered',
-          ...cleanupTags,
-        })
+        reportFilePreprocessFailure(failure)
         return result
       } catch (retryError) {
         if (retryError instanceof FilePreprocessFailure) {
-          await reportFilePreprocessFailure(file, retryError, {
-            quota_recovery: 'retry_failed',
-            ...cleanupTags,
-          })
+          reportFilePreprocessFailure(retryError)
         }
         return buildFilePreprocessErrorResult(file, retryError)
       }
@@ -829,7 +610,6 @@ async function preprocessLinkAccepted(
   error?: string
 }> {
   try {
-    const isPro = settingActions.isPro()
     const uniqKey = StorageKeyGenerator.linkUniqKey(url)
 
     // 检查是否已经处理过这个链接
@@ -860,65 +640,31 @@ async function preprocessLinkAccepted(
       }
     }
 
-    if (isPro) {
-      // ChatboxAI 方案：使用远程解析
-      const licenseKey = settingActions.getLicenseKey()
-      const parsed = await remote.parseUserLinkPro({ licenseKey: licenseKey || '', url })
+    // 本地方案：解析链接内容
+    const { key, title } = await localParser.parseUrl(url)
+    const content = (await storage.getBlob(key).catch(() => '')) || ''
 
-      // 获取解析后的内容
-      const content = (await storage.getBlob(parsed.storageKey).catch(() => '')) || ''
+    // 将内容存储到唯一键下
+    if (content) {
+      await storage.setBlob(uniqKey, content)
+    }
 
-      // 将内容存储到唯一键下
-      if (content) {
-        await storage.setBlob(uniqKey, content)
-      }
+    const { lineCount, byteLength, tokenCountMap } = content
+      ? computePreviewMetadata(content)
+      : { lineCount: undefined, byteLength: undefined, tokenCountMap: {} }
 
-      // Calculate token counts including preview metadata
-      const { lineCount, byteLength, tokenCountMap } = content
-        ? computePreviewMetadata(content)
-        : { lineCount: undefined, byteLength: undefined, tokenCountMap: {} }
+    if (content) {
+      await storage.setItem(nonSessionStorageKey(`${uniqKey}_tokenMap`), tokenCountMap)
+    }
 
-      // Store token map for future use
-      if (content) {
-        await storage.setItem(nonSessionStorageKey(`${uniqKey}_tokenMap`), tokenCountMap)
-      }
-
-      return {
-        url,
-        title: parsed.title,
-        content,
-        storageKey: uniqKey,
-        tokenCountMap,
-        lineCount,
-        byteLength,
-      }
-    } else {
-      // 本地方案：解析链接内容
-      const { key, title } = await localParser.parseUrl(url)
-      const content = (await storage.getBlob(key).catch(() => '')) || ''
-
-      // 将内容存储到唯一键下
-      if (content) {
-        await storage.setBlob(uniqKey, content)
-      }
-
-      const { lineCount, byteLength, tokenCountMap } = content
-        ? computePreviewMetadata(content)
-        : { lineCount: undefined, byteLength: undefined, tokenCountMap: {} }
-
-      if (content) {
-        await storage.setItem(nonSessionStorageKey(`${uniqKey}_tokenMap`), tokenCountMap)
-      }
-
-      return {
-        url,
-        title,
-        content,
-        storageKey: uniqKey,
-        tokenCountMap,
-        lineCount,
-        byteLength,
-      }
+    return {
+      url,
+      title,
+      content,
+      storageKey: uniqKey,
+      tokenCountMap,
+      lineCount,
+      byteLength,
     }
   } catch (error) {
     return {
@@ -1046,7 +792,7 @@ export function initEmptyChatSession(): Omit<SessionHeader, 'id'> & { messages: 
         provider: settings.defaultChatModel.provider,
         modelId: settings.defaultChatModel.model,
       }
-    : lastUsedChatModel || resolveChatboxLicenseDefaultModel(settings)
+    : lastUsedChatModel
   const newSession: Omit<SessionHeader, 'id'> & { messages: Message[] } = {
     name: 'Untitled',
     type: 'chat',

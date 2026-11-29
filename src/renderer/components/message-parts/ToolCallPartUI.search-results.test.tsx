@@ -22,10 +22,6 @@ vi.mock('@/components/chat/ImageGenerationResultGallery', () => ({
   ImageGenerationResultGallery: () => null,
 }))
 
-vi.mock('@/components/common/ChatboxAIErrorMessage', () => ({
-  ChatboxAIErrorMessage: () => null,
-}))
-
 vi.mock('@/hooks/useBlob', () => ({ useBlob: () => ({ data: undefined }) }))
 vi.mock('@/hooks/useScreenChange', () => ({ useIsSmallScreen: () => false }))
 vi.mock('@/modals/settings-navigation', () => ({ navigateToSettings: vi.fn() }))
@@ -245,21 +241,4 @@ describe('tool call search result overflow', () => {
     expect(reasoning.getAttribute('style')).toContain('overflow-wrap: anywhere')
   })
 
-  it('expands actionable Web Search guidance without another click', () => {
-    render(
-      <MantineProvider>
-        <StepTimelineUI
-          parts={[
-            webSearchPart({
-              state: 'error',
-              result: { error: 'chatbox_search_license_key_required', errorCode: 20024 },
-            }),
-          ]}
-        />
-      </MantineProvider>
-    )
-
-    expect(screen.getByRole('status')).toBeTruthy()
-    expect(screen.getByText('Web Search was not run: sign in to use Chatbox AI Search')).toBeTruthy()
-  })
 })

@@ -2,9 +2,8 @@ import type { ImageModelV4, LanguageModelV4, LanguageModelV4CallOptions } from '
 import { jsonSchema, type ModelMessage, type PrepareStepFunction, type Provider, type ToolSet } from 'ai'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ModelDependencies } from '../types/adapters'
-import type { SentryScope } from '../utils/sentry_adapter'
 import AbstractAISDKModel, { isRetryableStatusError } from './abstract-ai-sdk'
-import { ApiError, ChatboxAIAPIError, MidStreamApiError } from './errors'
+import { ApiError, MidStreamApiError } from './errors'
 import type { CallChatCompletionOptions, CallSettings } from './types'
 
 const aiMocks = vi.hoisted(() => ({
@@ -73,15 +72,6 @@ function createDependencies(): ModelDependencies {
     storage: {
       saveImage: vi.fn(),
       getImage: vi.fn(),
-    },
-    sentry: {
-      captureException: vi.fn(),
-      withScope: vi.fn((callback: (scope: SentryScope) => void) =>
-        callback({
-          setTag: vi.fn(),
-          setExtra: vi.fn(),
-        })
-      ),
     },
     getRemoteConfig: vi.fn(() => ({})),
   }
@@ -264,36 +254,6 @@ describe('AbstractAISDKModel tool errors', () => {
     })
   })
 
-  it('preserves a Chatbox AI error code for actionable tool guidance', async () => {
-    const error = ChatboxAIAPIError.fromCodeName(
-      'chatbox_search_license_key_required',
-      'chatbox_search_license_key_required'
-    )
-    aiMocks.streamText.mockReturnValue({
-      stream: (async function* () {
-        yield {
-          type: 'tool-error',
-          toolCallId: 'tc1',
-          toolName: 'web_search',
-          input: { query: 'weather' },
-          error,
-          dynamic: true,
-        }
-      })(),
-      totalUsage: Promise.resolve({ inputTokens: 0, outputTokens: 0, totalTokens: 0 }),
-      finishReason: Promise.resolve('stop'),
-    })
-
-    const result = await createModel().chat([], {})
-
-    expect(result.contentParts[0]).toMatchObject({
-      state: 'error',
-      result: {
-        errorCode: 20024,
-        error: { errorCode: 20024 },
-      },
-    })
-  })
 })
 
 describe('AbstractAISDKModel completed response normalization', () => {

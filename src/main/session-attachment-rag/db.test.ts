@@ -15,14 +15,6 @@ vi.mock('electron', () => ({
   },
 }))
 
-vi.mock('../adapters/sentry', () => ({
-  sentry: {
-    captureException: vi.fn(),
-    withScope: (callback: (scope: { setTag: () => void; setExtra: () => void }) => void) =>
-      callback({ setTag: vi.fn(), setExtra: vi.fn() }),
-  },
-}))
-
 vi.mock('../util', () => ({
   getLogger: () => ({
     debug: vi.fn(),

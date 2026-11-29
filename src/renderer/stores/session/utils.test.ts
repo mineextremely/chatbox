@@ -1,19 +1,12 @@
 // @vitest-environment jsdom
 
-import { ChatboxAIAPIError, MESSAGE_ERROR_CODES, OCRError } from '@shared/models/errors'
 import type { Message, Session, SessionSettings, Settings } from '@shared/types'
 import { InMemorySessionRepository } from '@chatbox/core/testing'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { resolveMessageErrorPresentation } from '@/components/chat/message-error-presentation'
 
-const { reportErrorMock, trackEventMock } = vi.hoisted(() => ({
-  reportErrorMock: vi.fn(),
-  trackEventMock: vi.fn(),
-}))
 
 vi.mock('@/platform', () => ({ default: { type: 'desktop', isDesktopLike: true } }))
-vi.mock('@/utils/track', () => ({ trackEvent: trackEventMock }))
-vi.mock('@/utils/sentry', () => ({ reportError: reportErrorMock }))
 vi.mock('@/packages/model-setting-utils', () => ({
   getMessageProviderName: vi.fn(() => 'Claude'),
   getModelDisplayName: vi.fn(),
@@ -25,93 +18,15 @@ vi.mock('@/app/renderer-application', () => ({
 }))
 
 import { uiStore } from '../uiStore'
-import { handleGenerationError, initializeTargetMessage, trackGenerateEvent } from './utils'
+import { handleGenerationError, initializeTargetMessage } from './utils'
 
-describe('trackGenerateEvent', () => {
+describe('handleGenerationError', () => {
   beforeEach(() => {
-    trackEventMock.mockClear()
-    reportErrorMock.mockClear()
     uiStore.setState({ sessionAgentModeMap: {} })
   })
 
-  test('uses persisted session settings instead of the transient UI map', () => {
-    const settings = {
-      provider: 'openai',
-      modelId: 'gpt-4.1',
-      agentMode: { value: 'on', locked: true, lockReason: 'message_sent' },
-    } satisfies SessionSettings
 
-    trackGenerateEvent('session-1', settings, {} as Settings, 'chat')
-
-    expect(trackEventMock).toHaveBeenCalledWith(
-      'generate',
-      expect.objectContaining({
-        agent_mode: 'on',
-        agent_mode_active: 'true',
-        agent_mode_entry_source: 'locked_session',
-      })
-    )
-  })
-
-  test('groups custom provider and model identifiers', () => {
-    const settings = {
-      provider: 'custom-provider-private',
-      modelId: 'private-model-name',
-    } satisfies SessionSettings
-
-    trackGenerateEvent('session-1', settings, {} as Settings, 'chat')
-
-    expect(trackEventMock).toHaveBeenCalledWith(
-      'generate',
-      expect.objectContaining({
-        provider: 'custom',
-        model: 'custom',
-      })
-    )
-  })
-
-  test('does not report expected Chatbox API errors as high-priority failures', () => {
-    const error = ChatboxAIAPIError.fromCodeName('quota', 'token_quota_exhausted')
-    const message = {
-      id: 'message-1',
-      role: 'assistant',
-      contentParts: [],
-    } as Message
-    const settings = {
-      modelId: 'chatboxai-4',
-      provider: 'chatboxai',
-    } as SessionSettings
-
-    const result = handleGenerationError(error, message, settings, { operationType: 'send_message' })
-
-    expect(reportErrorMock).not.toHaveBeenCalled()
-    expect(result.errorCode).toBe(10004)
-  })
-
-  test.each(['file_preprocess_failed', 'file_storage_quota_exceeded'] as const)(
-    'keeps %s on the generic backend-error path',
-    (codeName) => {
-      const error = ChatboxAIAPIError.fromCodeName('file failed', codeName)
-      expect(error).not.toBeNull()
-      if (!error) throw new Error(`Expected a known Chatbox AI error: ${codeName}`)
-      const message = {
-        id: 'message-1',
-        role: 'assistant',
-        contentParts: [],
-      } as Message
-      const settings = {
-        modelId: 'chatboxai-4',
-        provider: 'chatboxai',
-      } as SessionSettings
-
-      const result = handleGenerationError(error, message, settings, { operationType: 'send_message' })
-      const presentation = resolveMessageErrorPresentation(result)
-
-      expect(presentation.kind).toBe('known-chatbox-api')
-    }
-  )
-
-  test('keeps primitive details local while sending only normalized telemetry', () => {
+  test('keeps primitive details local', () => {
     const message = {
       id: 'message-1',
       role: 'assistant',
@@ -125,13 +40,9 @@ describe('trackGenerateEvent', () => {
     const result = handleGenerationError('quota exceeded', message, settings, { operationType: 'send_message' })
 
     expect(result.error).toBe('quota exceeded')
-    const reported = reportErrorMock.mock.calls.at(-1)?.[0]
-    expect(reported).toBeInstanceOf(Error)
-    expect(reported.message).toMatch(/^Non-Error exception/)
-    expect(reported.message).not.toMatch(/quota exceeded/)
   })
 
-  test('shows provider error payloads to the user without reporting them', () => {
+  test('shows provider error payloads to the user', () => {
     const message = {
       id: 'message-1',
       role: 'assistant',
@@ -150,66 +61,8 @@ describe('trackGenerateEvent', () => {
     )
 
     expect(result.error).toBe('provider unavailable, please retry')
-    expect(reportErrorMock).not.toHaveBeenCalled()
   })
 
-  test('persists Chatbox AI OCR quota exhaustion separately from main-model quota exhaustion', () => {
-    const cause = ChatboxAIAPIError.fromCodeName('quota', 'token_quota_exhausted')
-    expect(cause).not.toBeNull()
-    if (!cause) throw new Error('Expected a known Chatbox AI quota error')
-    const error = new OCRError('Chatbox AI', cause)
-    const message = {
-      id: 'message-1',
-      role: 'assistant',
-      contentParts: [],
-      aiProvider: 'deepseek',
-      model: 'DeepSeek API (DeepSeek V4 Pro)',
-    } as Message
-    const settings = {
-      modelId: 'deepseek-v4-pro',
-      provider: 'deepseek',
-    } as SessionSettings
-
-    const result = handleGenerationError(error, message, settings, { operationType: 'send_message' })
-
-    expect(result.errorCode).toBe(MESSAGE_ERROR_CODES.CHATBOX_AI_OCR_QUOTA_EXHAUSTED)
-    expect(result.errorExtra).toMatchObject({
-      aiProvider: 'Chatbox AI',
-      causeErrorCode: 10004,
-    })
-    expect(resolveMessageErrorPresentation(result)).toMatchObject({
-      kind: 'quota',
-      cardKind: 'ocr-quota-exhausted',
-    })
-  })
-
-  test('preserves the daily-free scope when Chatbox AI OCR exhausts quota', () => {
-    const cause = ChatboxAIAPIError.fromCodeName('daily quota', 'free_token_quota_exhausted')
-    expect(cause).not.toBeNull()
-    if (!cause) throw new Error('Expected a known Chatbox AI free quota error')
-    const error = new OCRError('Chatbox AI', cause)
-    const message = {
-      id: 'message-1',
-      role: 'assistant',
-      contentParts: [],
-    } as Message
-    const settings = {
-      modelId: 'deepseek-v4-pro',
-      provider: 'deepseek',
-    } as SessionSettings
-
-    const result = handleGenerationError(error, message, settings, { operationType: 'send_message' })
-
-    expect(result.errorCode).toBe(MESSAGE_ERROR_CODES.CHATBOX_AI_FREE_OCR_QUOTA_EXHAUSTED)
-    expect(result.errorExtra).toMatchObject({
-      aiProvider: 'Chatbox AI',
-      causeErrorCode: 20039,
-    })
-    expect(resolveMessageErrorPresentation(result)).toMatchObject({
-      kind: 'quota',
-      cardKind: 'free-ocr-quota-exhausted',
-    })
-  })
 })
 
 describe('row context compaction ownership', () => {

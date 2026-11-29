@@ -170,10 +170,6 @@ function createModelDependencies(): ModelDependencies {
       saveImage: vi.fn(),
       getImage: vi.fn(),
     },
-    sentry: {
-      captureException: vi.fn(),
-      withScope: vi.fn(),
-    },
     getRemoteConfig: vi.fn(),
   }
 }
@@ -277,7 +273,7 @@ describe('prepareAgentGenerationHarness', () => {
     try {
       const prepared = await prepareAgentGenerationHarness({
         session: { id: 'session-1', name: 'Session', type: 'chat' },
-        settings: { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+        settings: { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
         globalSettings: {} as Settings,
         configs: { uuid: 'config-1' } as Config,
         messages,
@@ -331,7 +327,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
       } as SessionSettings,
       globalSettings: {} as Settings,
@@ -399,7 +395,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
       } as SessionSettings,
       globalSettings: {} as Settings,
@@ -449,7 +445,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
       } as SessionSettings,
       globalSettings: {} as Settings,
@@ -511,7 +507,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
       } as SessionSettings,
       globalSettings: {} as Settings,
@@ -559,7 +555,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
       } as SessionSettings,
       globalSettings: {} as Settings,
@@ -599,7 +595,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
       } as SessionSettings,
       globalSettings: {} as Settings,
@@ -652,7 +648,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
       } as SessionSettings,
       globalSettings: {} as Settings,
@@ -723,7 +719,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
       } as SessionSettings,
       globalSettings: {} as Settings,
@@ -762,7 +758,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
       } as SessionSettings,
       globalSettings: {} as Settings,
@@ -831,7 +827,7 @@ describe('prepareAgentGenerationHarness', () => {
 
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
-      settings: { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      settings: { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       globalSettings: {} as Settings,
       configs: { uuid: 'config-1' } as Config,
       messages,
@@ -882,7 +878,7 @@ describe('prepareAgentGenerationHarness', () => {
 
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
-      settings: { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      settings: { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       globalSettings: {} as Settings,
       configs: { uuid: 'config-1' } as Config,
       messages,
@@ -941,7 +937,7 @@ describe('prepareAgentGenerationHarness', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
         sessionPromptContextSnapshot: {
           version: 1,
@@ -1523,7 +1519,7 @@ describe('session prompt context snapshot', () => {
   test('captures and persists a snapshot, drops session system prompts, and pins the capture date', async () => {
     const persistSessionPromptContextSnapshot = vi.fn()
     const prepared = await prepareWith(
-      { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       [createSystemMessage('You are a pirate copilot.'), createUserMessage()],
       { persistSessionPromptContextSnapshot }
     )
@@ -1549,7 +1545,7 @@ describe('session prompt context snapshot', () => {
   test('splices a Copilot prompt into the frozen Soul section', async () => {
     const persistSessionPromptContextSnapshot = vi.fn()
     const prepared = await prepareWith(
-      { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       [createSystemMessage('You are a pirate copilot.'), createUserMessage()],
       { persistSessionPromptContextSnapshot },
       'copilot-pirate'
@@ -1574,7 +1570,7 @@ describe('session prompt context snapshot', () => {
     const persistSessionPromptContextSnapshot = vi.fn()
     const prepared = await prepareWith(
       {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
         sessionPromptContextSnapshot: {
           version: 1,
@@ -1601,7 +1597,7 @@ describe('session prompt context snapshot', () => {
   test('does not backfill a Copilot onto an already-frozen snapshot', async () => {
     const prepared = await prepareWith(
       {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
         sessionPromptContextSnapshot: {
           version: 1,
@@ -1627,7 +1623,7 @@ describe('session prompt context snapshot', () => {
     const persistSessionPromptContextSnapshot = vi.fn()
     const prepared = await prepareWith(
       {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
         sessionPromptContextSnapshot: {
           version: 1,
@@ -1653,7 +1649,7 @@ describe('session prompt context snapshot', () => {
     const persistSessionPromptContextSnapshot = vi.fn()
     await prepareWith(
       {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
         workingDirectories: ['/new/dir'],
         sessionPromptContextSnapshot: {
@@ -1678,7 +1674,7 @@ describe('session prompt context snapshot', () => {
     const persistSessionPromptContextSnapshot = vi.fn()
     await prepareWith(
       {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
         sessionPromptContextSnapshot: {
           version: 1,
@@ -1701,7 +1697,7 @@ describe('session prompt context snapshot', () => {
   test('chat mode keeps the legacy system prompt path untouched', async () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
-      settings: { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      settings: { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       globalSettings: {} as Settings,
       configs: { uuid: 'config-1' } as Config,
       messages: [createSystemMessage('You are a pirate copilot.'), createUserMessage()],
@@ -1768,7 +1764,7 @@ describe('chat mode memories', () => {
   test('injects snapshot memories read-only while keeping the session system prompt', async () => {
     const prepared = await chatPrepare(
       {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
         sessionPromptContextSnapshot: {
           version: 1,
@@ -1799,7 +1795,7 @@ describe('chat mode memories', () => {
     ])
     const persistSessionPromptContextSnapshot = vi.fn()
     const prepared = await chatPrepare(
-      { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       [userMessage],
       { persistSessionPromptContextSnapshot }
     )
@@ -1817,7 +1813,7 @@ describe('chat mode memories', () => {
     const prepared = await prepareAgentGenerationHarness({
       session: createSession(),
       settings: {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
         sessionPromptContextSnapshot: {
           version: 1,
@@ -1865,7 +1861,7 @@ describe('chat mode memories', () => {
       contentParts: [{ type: 'text', text: 'Sure, done.' }],
     }
     const prepared = await chatPrepare(
-      { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       [userMessage, assistantMessage, { ...userMessage, id: 'msg-user-2' }],
       { persistSessionPromptContextSnapshot }
     )
@@ -1878,7 +1874,7 @@ describe('chat mode memories', () => {
     await storageMock.setItemNow('agent-memories', [])
     const persistSessionPromptContextSnapshot = vi.fn()
     const prepared = await chatPrepare(
-      { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       [userMessage],
       { persistSessionPromptContextSnapshot }
     )
@@ -1896,7 +1892,7 @@ describe('chat mode memories', () => {
       const captured = await getCopilotMemorySelection(copilotId)
       if (captured.scope.type !== 'copilot') throw new Error('Expected Copilot memory')
       const prepared = await chatPrepare(
-        { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' },
+        { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' },
         [userMessage],
         {},
         createSession(copilotId),
@@ -1942,7 +1938,7 @@ describe('chat mode memories', () => {
     const persistSessionPromptContextSnapshot = vi.fn()
     const prepared = await prepareAgentGenerationHarness({
       session: { ...createSession(), copilotId: 'cp1' },
-      settings: { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      settings: { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       globalSettings: { memoryEnabled: false } as Settings,
       configs: { uuid: 'config-1' } as Config,
       messages: [userMessage],
@@ -1986,7 +1982,7 @@ describe('chat mode memories', () => {
     ])
     const persistSessionPromptContextSnapshot = vi.fn()
     const prepared = await chatPrepare(
-      { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       [userMessage],
       { persistSessionPromptContextSnapshot },
       { ...createSession(), copilotId: 'cp1' }
@@ -2020,7 +2016,7 @@ describe('chat mode memories', () => {
 
     const prepared = await chatPrepare(
       {
-        provider: ModelProviderEnum.ChatboxAI,
+        provider: ModelProviderEnum.OpenAI,
         modelId: 'test-model',
         sessionPromptContextSnapshot: {
           version: 1,
@@ -2087,7 +2083,7 @@ describe('injectDefaultMetadata setting', () => {
     const messages = createGappedMessages()
     return prepareAgentGenerationHarness({
       session: createSession(),
-      settings: { provider: ModelProviderEnum.ChatboxAI, modelId: 'test-model' } as SessionSettings,
+      settings: { provider: ModelProviderEnum.OpenAI, modelId: 'test-model' } as SessionSettings,
       globalSettings,
       configs: { uuid: 'config-1' } as Config,
       messages,

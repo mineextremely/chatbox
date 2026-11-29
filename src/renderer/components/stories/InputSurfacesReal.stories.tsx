@@ -138,14 +138,6 @@ export const AttachmentMiniCardStates: StoryObj = {
           onPreviewClick={() => undefined}
         />
         <FileMiniCard
-          name="annual-report.pdf"
-          fileType="application/pdf"
-          status="completed"
-          parserType="chatbox-ai"
-          onDelete={() => undefined}
-          onPreviewClick={() => undefined}
-        />
-        <FileMiniCard
           name="large-dataset.csv"
           fileType="text/csv"
           status="error"
@@ -192,12 +184,12 @@ export const MessageAttachmentStates: StoryObj = {
             filename="q3-deck.pptx"
             fileType="application/vnd.openxmlformats-officedocument.presentationml.presentation"
             byteLength={5_600_000}
-            parserType="chatbox-ai"
+            parserType="local"
             storageKey="storybook-deck"
           />
           <MessageAttachment
             label="Reference URL"
-            url="https://chatboxai.app/docs/model-settings"
+            url="https://docs.example.com/model-settings"
             storageKey="storybook-url"
           />
           <MessageAttachment
@@ -249,7 +241,7 @@ export const MessageAttachmentStates: StoryObj = {
 }
 
 export const AttachmentParserTypeStates: StoryObj = {
-  name: 'Attachment parser type label local chatbox-ai mineru inline and indexed',
+  name: 'Attachment parser type label local mineru inline and indexed',
   parameters: {
     uiInventoryTargets: ['src/renderer/components/InputBox/Attachments'],
   },
@@ -257,7 +249,7 @@ export const AttachmentParserTypeStates: StoryObj = {
     <Stack gap="lg">
       <SurfaceLabel
         title="Document parser label"
-        description="Shows which parser produced each attachment (Local / Chatbox AI / MinerU). Inline attachments show the parser in the subtitle; session-retrieval (indexed) attachments hide it to make room for index status — the full parser + index info is shown in the click preview window instead."
+        description="Shows which parser produced each attachment (Local / MinerU). Inline attachments show the parser in the subtitle; session-retrieval (indexed) attachments hide it to make room for index status — the full parser + index info is shown in the click preview window instead."
       />
       <Box>
         <Text size="xs" c="dimmed" mb={6}>
@@ -277,14 +269,6 @@ export const AttachmentParserTypeStates: StoryObj = {
             fileType="application/pdf"
             status="completed"
             parserType="mineru"
-            onDelete={() => undefined}
-            onPreviewClick={() => undefined}
-          />
-          <FileMiniCard
-            name="report.pdf"
-            fileType="application/pdf"
-            status="completed"
-            parserType="chatbox-ai"
             onDelete={() => undefined}
             onPreviewClick={() => undefined}
           />
@@ -311,14 +295,6 @@ export const AttachmentParserTypeStates: StoryObj = {
               byteLength={2_400_000}
               parserType="mineru"
               storageKey="storybook-parser-mineru"
-            />
-            <MessageAttachment
-              label="Chatbox AI parsed"
-              filename="deck.pptx"
-              fileType="application/vnd.openxmlformats-officedocument.presentationml.presentation"
-              byteLength={5_600_000}
-              parserType="chatbox-ai"
-              storageKey="storybook-parser-chatboxai"
             />
           </Stack>
         </Paper>

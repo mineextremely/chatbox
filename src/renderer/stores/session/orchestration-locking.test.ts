@@ -26,7 +26,7 @@ import { retryFromLastToolCallAfterApiError } from './generation'
 
 const approvalDetails = {
   type: 'image_generation' as const,
-  provider: 'chatbox-ai',
+  provider: 'openai',
   modelId: 'image-model',
   prompt: 'first image',
   count: 1,

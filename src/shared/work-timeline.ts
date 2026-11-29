@@ -1,6 +1,5 @@
 import { getAcceptedImageBackgroundTaskResult } from './image-background-task-result'
 import { workExecutionFeedback } from './mobile-work/execution-feedback'
-import { ChatboxAIAPIError } from './models/errors'
 import { SANDBOX_EXEC_ERROR_CODES } from './sandbox-provider'
 import type { Message, MessageReasoningPart, MessageTextPart, MessageToolCallPart } from './types'
 
@@ -86,12 +85,7 @@ export function stepNeedsUserAction(part: StepTimelinePart): boolean {
   if (workExecutionFeedback(part.result, (key) => key)) return true
   const record = parseToolCallResult(part.result)
   if (!record) return false
-  return (
-    (part.state === 'result' && record.errorCode === SANDBOX_EXEC_ERROR_CODES.BASH_NOT_AVAILABLE) ||
-    (part.state === 'error' &&
-      typeof record.errorCode === 'number' &&
-      ChatboxAIAPIError.getDetail(record.errorCode) !== null)
-  )
+  return part.state === 'result' && record.errorCode === SANDBOX_EXEC_ERROR_CODES.BASH_NOT_AVAILABLE
 }
 
 /**

@@ -2,17 +2,12 @@ import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import { generateImage } from 'ai'
 import { describe, expect, it, vi } from 'vitest'
 import type { ModelDependencies } from '../../../types/adapters'
-import type { SentryScope } from '../../../utils/sentry_adapter'
 import OpenRouter from './openrouter'
 
 function createDependencies(): ModelDependencies {
   return {
     request: { apiRequest: vi.fn(), fetchWithOptions: vi.fn() },
     storage: { saveImage: vi.fn(), getImage: vi.fn() },
-    sentry: {
-      withScope: vi.fn((callback: (scope: SentryScope) => void) => callback({ setTag: vi.fn(), setExtra: vi.fn() })),
-      captureException: vi.fn(),
-    },
     getRemoteConfig: vi.fn(),
   }
 }

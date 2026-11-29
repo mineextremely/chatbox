@@ -1,4 +1,3 @@
-import { ChatboxAIAPIError } from '@shared/models/errors'
 import { searchNativeWeb } from '@shared/services/native-web-search'
 import type { SearchResult } from '@shared/types'
 import { ofetch } from 'ofetch'
@@ -42,7 +41,7 @@ export class TavilySearch extends WebSearch {
     if (!result) {
       const failedUrl = response.failed_results?.[0]?.url ?? url
       const technical = `Tavily extract API returned no results for ${failedUrl}`
-      throw ChatboxAIAPIError.fromCodeName(technical, 'parse_link_failed') ?? new Error(technical)
+      throw new Error(technical)
     }
 
     // Tavily Extract API does not return a `title` field — only `url` and `raw_content`.

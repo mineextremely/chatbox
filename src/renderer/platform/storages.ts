@@ -1,10 +1,12 @@
 import { CapacitorSQLite, SQLiteConnection, type SQLiteDBConnection } from '@capacitor-community/sqlite'
 import localforage from 'localforage'
 import { v4 as uuidv4 } from 'uuid'
+import { getLogger } from '@/lib/utils'
 import { StorageKey } from '@/storage'
-import { reportError } from '@/utils/sentry'
 import platform from '.'
 import type { Storage } from './interfaces'
+
+const log = getLogger('storages')
 
 const DIAGNOSTIC_KEY_SUFFIXES = ['_tokenMap', '_parserType'] as const
 
@@ -23,20 +25,19 @@ const reportedNonSerializableKeys = new Set<string>()
 // JSON.stringify returns undefined (not a string) when the root value is
 // undefined, a function or a symbol. The storage drivers only accept strings,
 // so coerce such writes to the JSON null literal — the row reads back as null,
-// matching what the pre-chunking SQLite writer persisted — and report the
-// sanitized key so the caller can be identified in production.
-function serializeStoreValue(storageType: string, key: string, value: unknown): string {
+// matching what the pre-chunking SQLite writer persisted — and log the
+// sanitized key so the caller can be identified.
+function serializeStoreValue(key: string, value: unknown): string {
   const json = JSON.stringify(value)
   if (typeof json === 'string') return json
   const sanitizedKey = sanitizeStoreKeyForDiagnostics(key)
   console.error(`Storage received a non-serializable value (type: ${typeof value}) for key "${sanitizedKey}"`)
   if (!reportedNonSerializableKeys.has(sanitizedKey)) {
     reportedNonSerializableKeys.add(sanitizedKey)
-    reportError(new Error('Storage write received a value that serialized to a non-string'), {
-      domain: 'storage',
-      operation: 'serialize_store_value',
-      tags: { storage_type: storageType, storage_key: sanitizedKey, value_type: typeof value },
-    })
+    log.error(
+      'storage/serialize_store_value failed',
+      new Error('Storage write received a value that serialized to a non-string')
+    )
   }
   return 'null'
 }
@@ -684,7 +685,7 @@ export class MobileSQLiteStorage implements Storage {
     return this.sqliteStorage.removeItems(keys)
   }
   public async setStoreValue(key: string, value: any) {
-    await this.sqliteStorage.setItem(key, serializeStoreValue(this.getStorageType(), key, value))
+    await this.sqliteStorage.setItem(key, serializeStoreValue(key, value))
   }
   public async getStoreValue(key: string) {
     const json = await this.sqliteStorage.getItem(key)
@@ -727,7 +728,7 @@ export class IndexedDBStorage implements Storage {
     // 为什么序列化成 JSON？
     // 因为 IndexedDB 作为底层驱动时，可以直接存储对象，但是如果对象中包含函数或引用，将会直接报错
     try {
-      await this.store.setItem(key, serializeStoreValue(this.getStorageType(), key, value))
+      await this.store.setItem(key, serializeStoreValue(key, value))
     } catch (error) {
       throw new Error(`Failed to store value for key "${key}": ${(error as Error).message}`)
     }

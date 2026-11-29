@@ -48,7 +48,6 @@ vi.mock('@/app/renderer-application', () => ({
 }))
 vi.mock('@/stores/sessionHelpers', () => ({ getMetaStorage: async () => state.meta }))
 vi.mock('@/stores/settingsStore', () => ({ settingsStore: { getState: () => ({ getSettings: () => ({}) }) } }))
-vi.mock('@/utils/sentry', () => ({ reportError: vi.fn() }))
 
 import { CurrentSessionRepository } from '@/adapters/CurrentSessionRepository'
 import { IndexedDBStorage } from '@/platform/storages'

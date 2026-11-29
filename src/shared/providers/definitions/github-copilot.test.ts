@@ -5,7 +5,6 @@ import type { ModelInterface } from '../../models/types'
 import { getModel } from '../../providers'
 import type { SessionSettings, Settings } from '../../types'
 import type { ModelDependencies } from '../../types/adapters'
-import type { SentryScope } from '../../utils/sentry_adapter'
 import { withResolvedModelApiStyle } from '../api-style'
 import {
   applyGitHubCopilotModelMetadata,
@@ -15,10 +14,6 @@ import {
 import OpenAI from './models/openai'
 import OpenAIResponses from './models/openai-responses'
 
-const mockScope: SentryScope = {
-  setTag: vi.fn(),
-  setExtra: vi.fn(),
-}
 
 function createDependencies(): ModelDependencies {
   return {
@@ -29,10 +24,6 @@ function createDependencies(): ModelDependencies {
     storage: {
       saveImage: vi.fn(),
       getImage: vi.fn(),
-    },
-    sentry: {
-      captureException: vi.fn(),
-      withScope: vi.fn((callback: (scope: SentryScope) => void) => callback(mockScope)),
     },
     getRemoteConfig: vi.fn(),
     platformType: 'desktop',

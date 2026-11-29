@@ -9,7 +9,6 @@ import { MobileWorkArtifactsUI } from './MobileWorkArtifactsUI'
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }))
-vi.mock('@/analytics/agent-mode', () => ({ trackWorkArtifactAction: vi.fn() }))
 vi.mock('@/packages/mobile-work-mode/artifacts', () => ({
   localWorkPreviewDocument: vi.fn(),
   readLocalWorkArtifact: vi.fn(),

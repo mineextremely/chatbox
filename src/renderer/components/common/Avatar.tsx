@@ -1,5 +1,4 @@
 import { Avatar, type AvatarProps, type PolymorphicComponentProps, useComputedColorScheme } from '@mantine/core'
-import { ModelProviderEnum } from '@shared/types/provider'
 import {
   type AssistantAvatarSource,
   getProviderAvatarDataUri,
@@ -10,7 +9,6 @@ import { IconMessageCircle, IconPhoto, IconSettingsFilled, IconUser } from '@tab
 import clsx from 'clsx'
 import { type FC, useState } from 'react'
 import { useSettingsStore } from '@/stores/settingsStore'
-import { getProviderIconSrc } from '@/utils/providerIconSrc'
 import { ImageInStorage } from '../Image'
 import Robot from '../icons/Robot'
 import { ScalableIcon } from './ScalableIcon'
@@ -145,8 +143,6 @@ export const AssistantAvatar: FC<AssistantAvatarProps> = ({
             />
           )}
         </>
-      ) : source.type === 'chatbox-ai' ? (
-        <img src={getProviderIconSrc(ModelProviderEnum.ChatboxAI)} alt="" className="object-cover w-full h-full" />
       ) : source.type === 'default' ? (
         sessionType === 'picture' ? (
           type === 'chat' ? (

@@ -2,17 +2,12 @@ import NiceModal from '@ebay/nice-modal-react'
 import { Button, Divider, Flex, Group, Loader, Stack, Switch, Text } from '@mantine/core'
 import { type FC, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { trackMemoryClick } from '@/analytics/agent-mode'
 import { useCopilotMemory, useMyCopilots } from '@/hooks/useCopilots'
 import { navigateToSettings } from '@/modals/settings-navigation'
 import { listCopilotMemories, listMemories } from '@/stores/agentPersonaStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 export function useAgentMemorySettings({
-  sessionId,
-  providerId,
-  modelId,
-  agentModeActive,
   copilotId: sessionCopilotId,
   copilotName,
   onClose,
@@ -71,36 +66,19 @@ export function useAgentMemorySettings({
     }
   }, [managedMemoryCopilotId])
 
-  const trackMemoryEnabledChange = useCallback(
-    (enabled: boolean) => {
-      trackMemoryClick(
-        {
-          sessionId,
-          mode: agentModeActive ? 'work_mode' : 'chat_mode',
-          provider: providerId,
-          model: modelId,
-        },
-        enabled
-      )
-    },
-    [agentModeActive, modelId, providerId, sessionId]
-  )
-
   const handleCopilotMemoryEnabledChange = useCallback(
     (enabled: boolean) => {
       if (!sessionCopilotId) return
-      trackMemoryEnabledChange(enabled)
       setCopilotMemory({ id: sessionCopilotId, name: sessionCopilotName ?? sessionCopilotId }, enabled)
     },
-    [sessionCopilotId, sessionCopilotName, setCopilotMemory, trackMemoryEnabledChange]
+    [sessionCopilotId, sessionCopilotName, setCopilotMemory]
   )
 
   const handleGlobalMemoryEnabledChange = useCallback(
     (enabled: boolean) => {
-      trackMemoryEnabledChange(enabled)
       setSettings({ memoryEnabled: enabled })
     },
-    [setSettings, trackMemoryEnabledChange]
+    [setSettings]
   )
 
   const openCopilotSettings = useCallback(() => {

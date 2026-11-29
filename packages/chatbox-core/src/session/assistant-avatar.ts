@@ -3,7 +3,6 @@ import {
   PROVIDER_AVATAR_ICONS,
   type ProviderAvatarIcon,
 } from './provider-avatars.generated'
-import { ModelProviderEnum } from '@shared/types/provider'
 
 export type { ProviderAvatarIcon }
 
@@ -14,7 +13,6 @@ export type AssistantAvatarSource =
   /** Session/copilot picture URL or a custom provider's icon URL, cropped round. */
   | { type: 'image'; url: string }
   | { type: 'provider'; icon: ProviderAvatarIcon }
-  | { type: 'chatbox-ai' }
   | { type: 'default' }
 
 export interface AssistantAvatarInput {
@@ -42,7 +40,6 @@ export function resolveAssistantAvatar(input: AssistantAvatarInput): AssistantAv
 
   const providerId = input.aiProvider
   if (!providerId) return { type: 'default' }
-  if (providerId === ModelProviderEnum.ChatboxAI) return { type: 'chatbox-ai' }
   const icon = getProviderAvatarIcon(providerId)
   if (icon) return { type: 'provider', icon }
   const iconUrl = input.customProviders?.find((provider) => provider.id === providerId)?.iconUrl

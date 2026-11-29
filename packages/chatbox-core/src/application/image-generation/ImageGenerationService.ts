@@ -289,10 +289,7 @@ export class ImageGenerationService {
     return {
       recordId: record.id,
       startedAt: record.createdAt,
-      monitoring:
-        record.model.provider === 'chatbox-ai'
-          ? { mode: 'polling', intervalMs: this.options.pollIntervalMs ?? IMAGE_GENERATION_POLL_INTERVAL_MS }
-          : { mode: 'direct' },
+      monitoring: { mode: 'direct' },
       completion: settled,
     }
   }
@@ -332,30 +329,6 @@ export class ImageGenerationService {
       await this.options.validateRequest?.(record, attempt.controller.signal)
       this.assert(attempt)
       this.setState(record.id, 'generating')
-      if (record.model.provider === 'chatbox-ai') {
-        this.options.onGenerate?.(record, 'async')
-        const submission = await this.options.asyncClient.submit({
-          model: record.model.modelId,
-          prompt: record.prompt,
-          response_format: 'b64_json',
-          style: record.dalleStyle || 'vivid',
-          aspect_ratio: record.aspectRatio,
-          quantity: record.imageGenerateNum || 1,
-          images: references.length ? references.map((image_url) => ({ image_url })) : undefined,
-        })
-        attempt.taskId = submission.task_id
-        if (!this.deleted.has(record.id)) {
-          this.unpersistedTasks.set(record.id, {
-            ...record,
-            taskId: submission.task_id,
-            status: 'generating',
-          })
-        }
-        // A local stop cannot discard the identity of an already submitted billable task.
-        await this.update(record.id, { taskId: submission.task_id })
-        this.assert(attempt)
-        return await this.monitor(record, attempt)
-      }
       const model = await this.options.createModel(record.model)
       this.assert(attempt)
       this.options.onGenerate?.(record, 'direct')

@@ -13,15 +13,14 @@ vi.mock('./ProviderRowHeader', () => ({
   ProviderRowHeader: ({ provider }: { provider: { name: string } }) => <header>{provider.name}</header>,
 }))
 
-const provider = { id: ModelProviderEnum.ChatboxAI, name: 'Chatbox AI' }
-const model = { modelId: 'cached-chat', nickname: 'Cached Chat' }
+const provider = { id: ModelProviderEnum.OpenAI, name: 'OpenAI' }
+const model = { modelId: 'gpt-4o', nickname: 'GPT-4o' }
 const noop = () => undefined
 
-function renderRows(favoriteOnly: boolean, hasChatboxCatalog: boolean, withByok = false) {
+function renderRows(favoriteOnly: boolean, withByok = false) {
   return renderToStaticMarkup(
     <GenericProviderRows
       favoriteOnly={favoriteOnly}
-      hasChatboxCatalog={hasChatboxCatalog}
       genericProviders={[
         { ...provider, models: [model] },
         ...(withByok ? [{ id: 'custom', name: 'Custom', models: [{ modelId: 'byok-chat' }] }] : []),
@@ -42,25 +41,21 @@ function renderRows(favoriteOnly: boolean, hasChatboxCatalog: boolean, withByok 
   )
 }
 
-describe('Chatbox AI cached model rows', () => {
-  it.each([false, true])('renders cached models without a catalog, favoriteOnly=%s', (favoriteOnly) => {
-    const html = renderRows(favoriteOnly, false)
-    expect(html).toContain('Cached Chat')
+describe('generic provider rows', () => {
+  it.each([false, true])('renders provider models in both list modes, favoriteOnly=%s', (favoriteOnly) => {
+    const html = renderRows(favoriteOnly)
+    expect(html).toContain('GPT-4o')
     expect(html).not.toContain('BYOK')
   })
 
-  it.each([false, true])('leaves catalog-backed models to catalog rows, favoriteOnly=%s', (favoriteOnly) => {
-    expect(renderRows(favoriteOnly, true)).not.toContain('Cached Chat')
-  })
-
-  it('places the BYOK section after cached Chatbox models', () => {
-    const html = renderRows(false, false, true)
-    expect(html.indexOf('Cached Chat')).toBeLessThan(html.indexOf('BYOK'))
+  it('places the BYOK section after provider models', () => {
+    const html = renderRows(false, true)
+    expect(html.indexOf('GPT-4o')).toBeLessThan(html.indexOf('BYOK'))
     expect(html.indexOf('BYOK')).toBeLessThan(html.indexOf('byok-chat'))
   })
 
   it('gives the sticky BYOK divider a plain bar fill instead of a second glass layer', () => {
-    const html = renderRows(false, false, true)
+    const html = renderRows(false, true)
     expect(html).toContain('chatbox-glass-bar')
     expect(html).not.toContain('chatbox-glass-surface')
   })

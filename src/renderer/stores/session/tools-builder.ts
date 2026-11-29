@@ -11,7 +11,6 @@ import type { UserExecApprovalSource } from '@shared/types/user-exec'
 import { getMessageText } from '@shared/utils/message'
 import { validatedToolSchema } from '@shared/validated-tool-schema'
 import type { ModelMessage, ToolSet } from 'ai'
-import { trackAgentModeFullAccessBypass } from '@/analytics/agent-mode'
 import { languageNameMap } from '@/i18n/locales'
 import { mcpController } from '@/packages/mcp/controller'
 import { generateCommandExplanation } from '@/packages/model-calls/command-explanation'
@@ -870,11 +869,6 @@ function buildUserExecTool(options: BuildToolsOptions): ToolSet[string] {
           )
         }
 
-        // Track when Full Access skipped an approval, regardless of whether the
-        // command later succeeds — failed bypassed attempts are the audit signal.
-        if (!alreadyApproved && agentFullAccess) {
-          trackAgentModeFullAccessBypass({ tool: 'user_exec' })
-        }
         throwIfAborted(toolOptions.abortSignal)
         hostExecutionStarted = true
         const cancelHostExecution = () => {

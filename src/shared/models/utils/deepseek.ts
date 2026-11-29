@@ -31,7 +31,7 @@ const DEEPSEEK_REASONING_EFFORTS = new Set(['low', 'high', 'max', 'xhigh'])
 /**
  * Returns true if the given model ID is a DeepSeek reasoning/thinking model.
  * Shared by capability detection (reasoning controls) and request construction
- * (DeepSeek provider, ChatboxAI gateway) so the two can never drift apart.
+ * (DeepSeek provider and compatible gateways) so the two can never drift apart.
  */
 export function isDeepSeekReasoningModel(modelId: string): boolean {
   return REASONING_MODEL_PATTERN.test(modelId)

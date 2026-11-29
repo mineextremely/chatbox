@@ -60,7 +60,7 @@ it('dismisses and resolves a cancelled request without running the confirm callb
       title="Generate"
       message={
         <>
-          Quota <a href="https://chatboxai.app/zh/model-pricing#image-models">Model pricing</a>
+          Quota <a href="https://example.com/model-pricing">Model pricing</a>
         </>
       }
       signal={controller.signal}

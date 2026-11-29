@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { ModelProviderEnum } from '@shared/types'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('@/platform', () => ({ default: { type: 'web' } }))
@@ -19,20 +18,19 @@ beforeEach(() => {
 describe('resolveWebBrowsingMode', () => {
   test('uses the remembered default for a new chat', () => {
     expect(resolveWebBrowsingMode('new', 'openai', {}, true)).toBe(true)
-    expect(resolveWebBrowsingMode('new', ModelProviderEnum.ChatboxAI, {}, false)).toBe(false)
+    expect(resolveWebBrowsingMode('new', 'openai', {}, false)).toBe(false)
   })
 
   test('prefers a transient new-chat selection over the remembered default', () => {
-    expect(resolveWebBrowsingMode('new', ModelProviderEnum.ChatboxAI, { new: false }, true)).toBe(false)
+    expect(resolveWebBrowsingMode('new', 'openai', { new: false }, true)).toBe(false)
   })
 
   test('does not apply the remembered default to existing sessions without an explicit value', () => {
     expect(resolveWebBrowsingMode('legacy-session', 'openai', {}, true)).toBe(false)
-    expect(resolveWebBrowsingMode('legacy-session', ModelProviderEnum.ChatboxAI, {}, false)).toBe(true)
+    expect(resolveWebBrowsingMode('legacy-session', 'openai', {}, false)).toBe(false)
   })
 
-  test('keeps the provider defaults until the user has chosen a new-chat default', () => {
-    expect(resolveWebBrowsingMode('new', ModelProviderEnum.ChatboxAI, {}, undefined)).toBe(true)
+  test('defaults to off until the user has chosen a new-chat default', () => {
     expect(resolveWebBrowsingMode('new', 'openai', {}, undefined)).toBe(false)
   })
 })
@@ -74,7 +72,7 @@ describe('new-chat Web Search preference', () => {
     expect(
       resolveWebBrowsingMode(
         'new',
-        ModelProviderEnum.ChatboxAI,
+        'openai',
         state.sessionWebBrowsingMap,
         state.newSessionWebBrowsingDefault
       )

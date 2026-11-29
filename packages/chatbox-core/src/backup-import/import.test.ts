@@ -410,7 +410,7 @@ describe('published backup import', () => {
 
   it.each([
     ['openai', 'openai'],
-    ['gemini', 'chatbox-ai'],
+    ['gemini', 'openai'],
   ])('restores pre-v10 picture settings with %s', async (sourceProvider, expectedProvider) => {
     const restored = target()
     await importBackup({

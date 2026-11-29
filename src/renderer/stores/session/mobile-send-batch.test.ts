@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   generate: vi.fn(),
   compaction: vi.fn(),
   platform: { type: 'mobile', isDesktopLike: false },
-  settings: { provider: 'chatbox-ai', modelId: 'deepseek-v4-flash' },
+  settings: { provider: 'openai', modelId: 'deepseek-v4-flash' },
 }))
 vi.mock('@/app/renderer-application', () => ({
   rendererApplication: {
@@ -22,7 +22,6 @@ vi.mock('@/adapters', () => ({ createModel: vi.fn().mockResolvedValue({}) }))
 vi.mock('@/packages/context-management', () => ({ runCompactionWithUIState: mocks.compaction }))
 vi.mock('@/packages/model-setting-utils', () => ({ getMessageProviderName: vi.fn(), getModelDisplayName: vi.fn() }))
 vi.mock('@/packages/token', () => ({ estimateTokensFromMessages: vi.fn().mockReturnValue(1) }))
-vi.mock('@/utils/sentry', () => ({ reportError: vi.fn() }))
 vi.mock('./session-settings', () => ({
   getSessionHeader: mocks.getSession,
   getSessionSettings: vi.fn().mockResolvedValue(mocks.settings),

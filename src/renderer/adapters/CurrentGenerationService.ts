@@ -12,11 +12,6 @@ import { workModelDisclosure } from '@shared/mobile-work/model-disclosure'
 import type { Message, SessionPromptContextSnapshot, SessionSettings } from '@shared/types'
 import type { ModelDependencies } from '@shared/types/adapters'
 import { combineMemoryStateTokens } from '@shared/types/agent-persona'
-import {
-  trackAgentModePauseAction,
-  trackAgentModeSuggested,
-  trackWorkModeSuggestionDecision,
-} from '@/analytics/agent-mode'
 import { rendererApplication } from '@/app/renderer-application'
 import { languageNameMap } from '@/i18n/locales'
 import { getLogger } from '@/lib/utils'
@@ -56,12 +51,10 @@ import {
   getSessionWebBrowsing,
   handleGenerationError,
   initializeTargetMessage,
-  trackGenerateEvent,
 } from '@/stores/session/utils'
 import { markSessionReplyCompleted, markSessionReplyFailed } from '@/stores/sessionActivityStore'
 import * as settingActions from '@/stores/settingActions'
 import { uiStore } from '@/stores/uiStore'
-import { trackEvent } from '@/utils/track'
 import { CurrentAttachmentAdapter } from './CurrentAttachmentAdapter'
 import { CurrentBlobStorage } from './CurrentBlobStorage'
 import { currentModelFactory } from './CurrentModelFactory'
@@ -385,16 +378,15 @@ const dependencies: GenerationServiceDependencies<ModelDependencies> = {
     afterMessageFailed: (sessionId, message) => markSessionReplyFailed(sessionId, message),
     now: Date.now,
   },
+  // Analytics removed: the core still requires this port, so every hook is a no-op
+  // except captureException (observability, handled separately).
   analytics: {
     init: () => undefined,
-    event: (name, params) => trackEvent(name, params),
-    trackGenerate: (sessionId, settings, globalSettings, sessionType, options) =>
-      trackGenerateEvent(sessionId, settings, globalSettings, sessionType, options),
-    trackSuggestionDecision(context, suggested, fileCount) {
-      trackWorkModeSuggestionDecision({ ...context, mode: 'chat_mode' }, suggested, fileCount)
-    },
-    trackAgentModeSuggested: (context) => trackAgentModeSuggested(context),
-    trackPauseAction: (options) => trackAgentModePauseAction(options),
+    event: () => undefined,
+    trackGenerate: () => undefined,
+    trackSuggestionDecision: () => undefined,
+    trackAgentModeSuggested: () => undefined,
+    trackPauseAction: () => undefined,
     captureException: (error, context) => captureAgentModeException(error, context),
   },
   logger,

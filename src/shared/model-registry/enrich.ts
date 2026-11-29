@@ -73,8 +73,8 @@ export function findModelInRegistry(modelId: string, registry: ProviderModelRegi
  */
 /**
  * Look up registry metadata for a model under a given Chatbox provider id.
- * Useful for providers excluded from automatic enrichment (e.g. ChatboxAI,
- * which serves upstream vendor model ids but has no registry section of its own).
+ * Useful for providers that serve upstream vendor model ids but have no
+ * registry section of their own.
  */
 export function getRegistryModelMeta(chatboxProviderId: string, modelId: string): ModelMetadata | undefined {
   const providerRegistry = getRegistry()[chatboxProviderId]

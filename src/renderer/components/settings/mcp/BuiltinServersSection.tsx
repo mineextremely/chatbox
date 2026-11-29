@@ -46,7 +46,7 @@ export const BuiltinServersSection: FC = () => {
   return (
     <SettingsSection
       title={`Chatbox ${t('Builtin MCP Servers')}`}
-      description={t('One-click MCP servers for Chatbox AI subscribers')}
+      description={t('One-click MCP servers for premium subscribers')}
     >
       {BUILTIN_MCP_SERVERS.map((config) => (
         <ServerRow

@@ -3,7 +3,7 @@ import { ModelProviderType } from '../types/provider'
 import { workModelDisclosure } from './model-disclosure'
 
 vi.mock('../providers/registry', () => ({
-  getProviderDefinition: (id: string) => (id === 'chatbox-ai' ? { name: 'Chatbox AI' } : undefined),
+  getProviderDefinition: (id: string) => (id === 'openai' ? { name: 'OpenAI' } : undefined),
 }))
 
 describe('work model disclosure', () => {
@@ -28,10 +28,10 @@ describe('work model disclosure', () => {
     )
   })
 
-  it('resolves the default built-in provider', () => {
-    expect(workModelDisclosure({ modelId: 'model' }, {})).toEqual({
-      modelName: 'Chatbox AI / model',
-      modelIdentity: JSON.stringify(['chatbox-ai', 'model']),
+  it('resolves a known built-in provider by its display name', () => {
+    expect(workModelDisclosure({ provider: 'openai', modelId: 'gpt-4o' }, {})).toEqual({
+      modelName: 'OpenAI / gpt-4o',
+      modelIdentity: JSON.stringify(['openai', 'gpt-4o']),
     })
   })
 })

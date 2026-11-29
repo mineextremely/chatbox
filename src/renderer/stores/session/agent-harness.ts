@@ -4,7 +4,7 @@ import { buildAgentPersonaPrompt, buildMemoriesSection } from '@shared/agent-per
 import { buildContext, flattenToolCallPartsToText, selectMessagesBeforeTarget } from '@shared/context'
 import type { AttachmentPolicy } from '@shared/context/attachments'
 import type { AttachmentResolver } from '@shared/context/types'
-import { ChatboxAIAPIError, OCRError } from '@shared/models/errors'
+import { OCRError } from '@shared/models/errors'
 import type { ChatStreamOptions, ModelInterface } from '@shared/models/types'
 import { extractStreamErrorMessage } from '@shared/models/utils/stream-error-message'
 import { toSandboxSeedAttachment } from '@shared/sandbox/attachment-path'
@@ -294,7 +294,7 @@ export async function prepareAgentGenerationHarness(
   ) {
     const ocrResult = getOCRModel(globalSettings, configs, dependencies)
     if (!ocrResult) {
-      throw ChatboxAIAPIError.fromCodeName('model_not_support_image_2', 'model_not_support_image_2')
+      throw new Error('This model does not support images and no OCR model is configured')
     }
     try {
       await ocrImagesInMessages(promptMsgs, ocrResult.model, session.id, sideEffects?.persistOcrResult)
@@ -489,7 +489,7 @@ export async function prepareAgentGenerationHarness(
     ...reasoningReplay,
     preserveReasoning: disableClaudeThinkingForResume ? false : reasoningReplay.preserveReasoning,
     // getModel() stamps apiStyle from the provider type (builtin/custom Gemini providers)
-    // or the per-model remote config (ChatboxAI google-routed models), so it is the single
+    // or the per-model provider config, so it is the single
     // signal for "this request speaks the Gemini function-call protocol".
     ensureGoogleFunctionCallSignatures: model.apiStyle === 'google',
     // Re-inline stored view_image results as images on history resends for protocols

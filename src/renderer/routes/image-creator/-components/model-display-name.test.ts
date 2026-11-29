@@ -25,12 +25,6 @@ describe('getImageModelDisplayName', () => {
     )
   })
 
-  it('omits the provider for Chatbox AI', () => {
-    expect(getImageModelDisplayName({ provider: ModelProviderEnum.ChatboxAI, modelId: 'gpt-image-2' }, context)).toBe(
-      'gpt-image-2'
-    )
-  })
-
   it('falls back to a bare label when the model is unknown', () => {
     expect(getImageModelDisplayName({ provider: '', modelId: '' }, context)).toBe('Image')
   })
@@ -39,13 +33,13 @@ describe('getImageModelDisplayName', () => {
 describe('getHistoryImageModelDisplayName', () => {
   it('names a legacy record by its shipped display name', () => {
     expect(
-      getHistoryImageModelDisplayName({ provider: ModelProviderEnum.ChatboxAI, modelId: 'chatboxai-paint' }, context)
-    ).toBe('Chatbox AI Paint')
+      getHistoryImageModelDisplayName({ provider: ModelProviderEnum.OpenAI, modelId: 'gpt-image-1.5' }, context)
+    ).toBe('OpenAI - GPT Image 1.5')
   })
 
   it('keeps naming a legacy record that shipped without a model id', () => {
-    expect(getHistoryImageModelDisplayName({ provider: ModelProviderEnum.ChatboxAI, modelId: '' }, context)).toBe(
-      'GPT Image'
+    expect(getHistoryImageModelDisplayName({ provider: ModelProviderEnum.OpenAI, modelId: '' }, context)).toBe(
+      'OpenAI - GPT Image'
     )
   })
 

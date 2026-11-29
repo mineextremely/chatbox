@@ -15,7 +15,7 @@ export interface ModelInterface {
   modelId: string
   /**
    * Resolved API family of this model instance. getModel() stamps it from the provider
-   * type (builtin/custom providers) or the per-model remote config (ChatboxAI).
+   * type (builtin/custom providers) or the per-model remote config.
    */
   readonly apiStyle?: ProviderModelInfo['apiStyle']
   /** Opaque provider/model/endpoint/auth binding for encrypted reasoning replay. */

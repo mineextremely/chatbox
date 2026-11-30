@@ -13,7 +13,8 @@
 | --- | --- | --- |
 | 类型检查 | `pnpm run check`（`tsc --noEmit`） | 通过，0 error |
 | 生产构建 | `pnpm run build` | 通过，`release/app/dist/renderer/js/index.*.js` 约 12,522 kB |
-| 打包 | `pnpm run package` | 本阶段未执行（P1 时验证过可出 `win-unpacked`，需跳过签名与符号链接限制） |
+| 打包 | `electron-builder --config .builder-local.yml --win --x64 --dir` | 通过，产出 `release/build/win-unpacked/Chatbox.exe`（`.builder-local.yml` 为本地配置，绕过 `beforePack` 依赖校验与缺失的 `custom_win_sign.js`） |
+| 实机验证 | 上述 `Chatbox.exe` + 全新 profile | 通过：空会话列表、空提供方列表、无 Chatbox AI 入口、MCP 页无内置服务器、Skills 页内置 3 个种子 |
 
 本轮改动规模：`git status` 共 505 条（149 删除、355 修改、1 新增文档）。
 
@@ -76,7 +77,6 @@
 
 ### P5 官方云依赖与文案
 
-- `packages/chatbox-core/src/mcp/builtin.ts:10` 的 `BUILTIN_MCP_BASE_URL = 'https://mcp.chatboxai.app'`（云端 MCP 市场）。
 - `src/renderer/components/Artifact.tsx:263` 的 `artifact-preview.chatboxai.app` 预览域。
 - `src/renderer/components/NotificationMarkdown.tsx:5` 的 `assets.chatboxai.app`。
 - `src/renderer/packages/mcp/oauth-provider.ts:44/49` 的 `https://chatboxai.app/.well-known/oauth-client` 与 `client_uri`。
@@ -85,6 +85,13 @@
 - `src/renderer/stores/session/tools-builder.ts:395` 的 `Co-authored-by: Chatbox <chatbox@chatboxai.com>` 提交署名。
 - `src/renderer/packages/initial_data.ts` 中 48 条 `static.chatboxai.app` / `download.chatboxai.app` 演示图（7 个 copilot 头像 + 41 张 image-demo），需替换为本地或中立图源。
 - `src/renderer/dev/uiInventory.generated.ts` 仍列已删组件/story（dev 工具数据，重跑 `scripts/generate-ui-inventory.mjs` 会整体漂移，需单独提交）。
+
+### P3.5 后续追加（已提交，未推送）
+
+- `913dfbb2` 删除「Chatbox 内置 MCP 服务器」整块与自定义 MCP 里的两张官方推荐卡（威克先行 / 东方财富妙想），并移除 `packages/chatbox-core/src/mcp/builtin.ts`。
+- `c878017e` 首启不再注入官方示例会话（`setup/init_data.ts` 变空实现）、窗口标题改为 `Chatbox`、拉黑并删除内置 skill `chatbox-product-info`。
+- `fefdd55f` 模型提供方列表默认空（只剩已配置/自定义的提供方，未配置的预设不再常驻）。
+- `6658becd` 内置 skill 同步改为设置页「同步」按钮 + 二次确认后才联网；`syncBuiltinSkills` 返回 `{ changed, fetched }`，15 个语言包补齐 6 个 key。
 
 ### 代码卫生
 

@@ -11,7 +11,7 @@ import Divider from '@/components/common/Divider'
 import { ScalableIcon } from '@/components/common/ScalableIcon'
 import { useProviders } from '@/hooks/useProviders'
 import { useIsSmallScreen } from '@/hooks/useScreenChange'
-import { FEATURED_PROVIDER_IDS, ProviderIconImage } from './providerIcons'
+import { ProviderIconImage } from './providerIcons'
 
 interface ProviderListProps {
   providers: ProviderBaseInfo[]
@@ -33,20 +33,11 @@ export function ProviderList({ providers, onAddProvider }: ProviderListProps) {
 
   const activatedProviderIds = useMemo(() => new Set(availableProviders.map((p) => p.id)), [availableProviders])
 
-  // Sort providers: activated/custom providers first, then featured presets
+  // Only providers the user has actually set up are listed. A fresh install starts from an
+  // empty list, so presets never show up as unremovable entries; the "Add" button below opens
+  // the provider picker where every builtin preset is available.
   const sortedProviders = useMemo(() => {
-    const activated: ProviderBaseInfo[] = []
-    const featured: ProviderBaseInfo[] = []
-
-    for (const p of providers) {
-      if (activatedProviderIds.has(p.id) || p.isCustom) {
-        activated.push(p)
-      } else if (FEATURED_PROVIDER_IDS.includes(p.id)) {
-        featured.push(p)
-      }
-    }
-
-    return [...activated, ...featured]
+    return providers.filter((p) => p.isCustom || activatedProviderIds.has(p.id))
   }, [providers, activatedProviderIds])
 
   return (
@@ -115,6 +106,11 @@ export function ProviderList({ providers, onAddProvider }: ProviderListProps) {
               {isSmallScreen && <Divider />}
             </Link>
           ))}
+          {!sortedProviders.length && (
+            <Text size="sm" c="chatbox-tertiary" px="sm" py="xs">
+              {t('Select and configure an AI model provider')}
+            </Text>
+          )}
         </Stack>
       </ScrollArea>
       <Stack gap="xs" mx="md" my="sm">

@@ -99,7 +99,7 @@
 
 | 状态 | 位置 | 内容 | 处理 |
 | --- | --- | --- | --- |
-| ⬜ | `src/main/skills/builtin-sync.ts:103` | 启动时从 `https://api.chatboxai.app` 拉 `builtin_skills` manifest，覆盖本地 skill 快照（`userData/builtin-skills`，hash=sha256(trim(body))） | 🟨 保留本地种子（`src/main/skills/builtin/index.ts:18-23` 四个 skill），删除远端同步 |
+| 🟨 | `src/main/skills/builtin-sync.ts:103` | 从 `https://api.chatboxai.app` 拉 `builtin_skills` manifest，覆盖本地 skill 快照（`userData/builtin-skills`，hash=sha256(trim(body))） | 🟨 保留本地种子与同步能力，但改为**仅用户点击设置页「同步」并二次确认后**才拉取，启动时不联网 |
 | ⬜ | `src/main/skills/builtin/chatbox-product-info.ts` + `src/shared/skills/chatbox-product-info.ts:1-6` | 内置 skill「Chatbox 产品信息」，抓 `chatboxai.app/llms.txt` 与 `pricing.md` 回答产品/价格问题 | 删除该 skill 与测试（`builtin/index.test.ts:19-20`） |
 | ⬜ | `src/main/app-updater.ts:104-108` | 自动更新检查硬编码 5 个官方 `auto_upgrade` 域名 | 🟨 改指向自己的 release（或直接禁用更新器） |
 | ⬜ | `src/renderer/packages/remote.ts:597` | 网页抓取走 `https://cors-proxy.chatboxai.app/api/fetch-webpage` | 🟨 改为本地/自建代理 |

@@ -54,7 +54,7 @@
 
 - 图片：core 删除 `image-generation/async-client.ts`、`presentation.ts`，`ImageGenerationService` 仅剩 direct 生成；`packages/image-points-billing` 删除。
 - 文档解析：删除 `main/knowledge-base/remote-file-parser.ts`、`parsers/chatbox-parser.ts`，只留 local/MinerU；`utils/file-parse-error.ts` 删除。
-- 内置技能：删除 `shared/skills/chatbox-product-info.ts`、`main/skills/builtin/chatbox-product-info.ts`，`builtin-sync.ts` 去掉远端同步，仅落地本地种子。
+- 内置技能：删除 `shared/skills/chatbox-product-info.ts`、`main/skills/builtin/chatbox-product-info.ts`；`builtin-sync.ts` 保留远端同步能力，但**启动时不再自动联网**，只在设置页「同步」按钮二次确认后拉取（`skills:sync-builtin`）。
 - 自动更新：`app-updater` 移除 chatboxai.app 的 5 个更新源，无 feed 时不检查更新。
 - 内置联网搜索：`packages/web-search/chatbox-search.ts` 删除，`build-in` 档位直接提示不可用。
 - 客户端通知窗：`pages/ClientNotificationWindow.tsx` 与 `remote.ts` 的通知拉取删除；`routes/__root.tsx` 不再挂载。

@@ -2093,5 +2093,11 @@
   "This request will consume {{count}} image quota.": "This request will consume {{count}} image quota.",
   "This request will use {{quota}} image quota first, then charge {{images}} × {{points}} points/image = {{total}} points. Approving confirms this charge.": "This request will use {{quota}} image quota first, then charge {{images}} × {{points}} points/image = {{total}} points. Approving confirms this charge.",
   "This request will use {{quota}} image quota first, then charge {{images}} × {{points}} points/image = {{total}} points. Already allowed to use compute points.": "This request will use {{quota}} image quota first, then charge {{images}} × {{points}} points/image = {{total}} points. A utilização de pontos de computação já está autorizada.",
-  "This request will use compute points: {{images}} × {{points}} points/image = {{total}} points. Already allowed to use compute points.": "Este pedido vai usar pontos de computação: {{images}} × {{points}} pontos/imagem = {{total}} pontos. A utilização de pontos de computação já está autorizada."
+  "This request will use compute points: {{images}} × {{points}} points/image = {{total}} points. Already allowed to use compute points.": "Este pedido vai usar pontos de computação: {{images}} × {{points}} pontos/imagem = {{total}} pontos. A utilização de pontos de computação já está autorizada.",
+  "Sync": "Sync",
+  "Sync now": "Sync now",
+  "Fetch the latest built-in skills from the server?": "Fetch the latest built-in skills from the server?",
+  "Built-in skills updated": "Built-in skills updated",
+  "Built-in skills are already up to date": "Built-in skills are already up to date",
+  "Failed to sync built-in skills": "Failed to sync built-in skills"
 }

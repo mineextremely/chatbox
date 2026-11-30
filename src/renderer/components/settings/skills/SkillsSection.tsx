@@ -15,6 +15,7 @@ import { type FC, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import ActionMenu, { type ActionMenuItemProps } from '@/components/ActionMenu'
+import { PopoverConfirm } from '@/components/common/PopoverConfirm'
 import { ScalableIcon } from '@/components/common/ScalableIcon'
 import { SettingRow, SettingsListItem, SettingsSection } from '@/components/settings/SettingsLayout'
 import { AppTooltip as Tooltip } from '@/components/ui/tooltip'
@@ -153,6 +154,7 @@ export const SkillsSection: FC = () => {
   const [repoInfo, setRepoInfo] = useState({ owner: '', repo: '' })
   const [showGithubInput, setShowGithubInput] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
+  const [syncingBuiltin, setSyncingBuiltin] = useState(false)
   const skillSettings = useSettingsStore((state) => state.skills)
   const { translatedSkills, getTranslatedName, isTranslating, translationEnabled, toggleTranslation } =
     useSkillTranslation(skills)
@@ -291,6 +293,25 @@ export const SkillsSection: FC = () => {
       console.error('Failed to open skills directory:', err)
     }
   }, [])
+
+  const handleSyncBuiltinSkills = useCallback(async () => {
+    setSyncingBuiltin(true)
+    try {
+      const { changed, fetched } = await skillsController.syncBuiltinSkills()
+      await fetchSkills()
+      if (!fetched) {
+        toastError(t('Failed to sync built-in skills'))
+      } else if (changed) {
+        toast.success(t('Built-in skills updated'))
+      } else {
+        toast.info(t('Built-in skills are already up to date'))
+      }
+    } catch (error) {
+      toastError(error instanceof Error ? error.message : t('Failed to sync built-in skills'))
+    } finally {
+      setSyncingBuiltin(false)
+    }
+  }, [fetchSkills, t])
 
   const parseGitHubRepo = useCallback((url: string): { owner: string; repo: string } | null => {
     const trimmed = url.trim()
@@ -464,7 +485,29 @@ export const SkillsSection: FC = () => {
       )}
 
       {builtinSkills.length > 0 && (
-        <SettingsSection title={t('Built-in Skills')} action={<CountBadge count={builtinSkills.length} />}>
+        <SettingsSection
+          title={t('Built-in Skills')}
+          action={
+            <Flex align="center" gap="xs">
+              <CountBadge count={builtinSkills.length} />
+              <PopoverConfirm
+                title={t('Fetch the latest built-in skills from the server?')}
+                confirmButtonText={t('Sync now') ?? undefined}
+                onConfirm={() => void handleSyncBuiltinSkills()}
+              >
+                <Button
+                  variant="subtle"
+                  color="chatbox-gray"
+                  size="compact-sm"
+                  leftSection={<ScalableIcon icon={IconRefresh} size={14} />}
+                  loading={syncingBuiltin}
+                >
+                  {t('Sync')}
+                </Button>
+              </PopoverConfirm>
+            </Flex>
+          }
+        >
           {builtinSkills.map((skill) => (
             <SkillRow
               key={skill.path}

@@ -2093,5 +2093,11 @@
   "This request will consume {{count}} image quota.": "本次将消耗 {{count}} 张图片额度。",
   "This request will use {{quota}} image quota first, then charge {{images}} × {{points}} points/image = {{total}} points. Approving confirms this charge.": "本次将先消耗 {{quota}} 张图片额度，其余 {{images}} 张按 {{points}} 点/张计为 {{total}} 点。批准即表示同意本次扣除。",
   "This request will use {{quota}} image quota first, then charge {{images}} × {{points}} points/image = {{total}} points. Already allowed to use compute points.": "本次将先消耗 {{quota}} 张图片额度，其余 {{images}} 张按 {{points}} 点/张计为 {{total}} 点。已允许使用计算点数。",
-  "This request will use compute points: {{images}} × {{points}} points/image = {{total}} points. Already allowed to use compute points.": "本次请求将消耗计算点数：{{images}} 张 × {{points}} 点/张 = {{total}} 点。已允许使用计算点数。"
+  "This request will use compute points: {{images}} × {{points}} points/image = {{total}} points. Already allowed to use compute points.": "本次请求将消耗计算点数：{{images}} 张 × {{points}} 点/张 = {{total}} 点。已允许使用计算点数。",
+  "Sync": "同步",
+  "Sync now": "立即同步",
+  "Fetch the latest built-in skills from the server?": "从服务器获取最新的内置技能？",
+  "Built-in skills updated": "内置技能已更新",
+  "Built-in skills are already up to date": "内置技能已是最新",
+  "Failed to sync built-in skills": "同步内置技能失败"
 }

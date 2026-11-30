@@ -7,7 +7,7 @@ import { app, BrowserWindow, ipcMain, shell } from 'electron'
 import { resolveFailedCommandRetry } from '../command-execution-policy'
 import { getLoginShellPath } from '../sandbox/login-shell-env'
 import { getLogger } from '../util'
-import { discoverBuiltinSkills, ensureBuiltinSeeded } from './builtin-sync'
+import { discoverBuiltinSkills, ensureBuiltinSeeded, syncBuiltinSkills } from './builtin-sync'
 import { discoverAgentSkills, discoverClaudeSkills, discoverSkills } from './discovery'
 import { detectSkillsInRepo } from './github-fetcher'
 import {
@@ -78,6 +78,21 @@ export function registerSkillsHandlers() {
   void getLoginShellPath()
   // 确保打包种子已落地，保证内置 skill 立即可用（含离线）
   ensureBuiltinSeeded()
+
+  // 内置 skill 的远端同步只由用户在设置页主动触发，启动时不再自动联网。
+  ipcMain.handle('skills:sync-builtin', async (_event, lang?: string) => {
+    try {
+      const { changed, fetched } = await syncBuiltinSkills(lang)
+      if (changed) {
+        invalidateSkillCache()
+        broadcastBuiltinUpdated()
+      }
+      return { changed, fetched }
+    } catch (error) {
+      log.error('skills:sync-builtin failed', error)
+      return { changed: false, fetched: false }
+    }
+  })
 
   ipcMain.handle('skills:discover', () => {
     try {

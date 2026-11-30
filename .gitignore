@@ -198,6 +198,10 @@ todo.md
 plan.md
 tmp-*.*
 tmp_*.*
+
+# local build helpers (fork)
+.builder-local.yml
+.screenshots/
 /docs/superpowers/plans
 
 # Local pnpm store accidentally created by pnpm install in worktrees

@@ -138,10 +138,10 @@ export const skillsController = {
   },
 
   /** 触发后端内置 skill 同步（main 进程拉取 manifest 并按内容 hash 更新本地快照）。 */
-  async syncBuiltinSkills(lang?: string): Promise<{ changed: boolean }> {
+  async syncBuiltinSkills(lang?: string): Promise<{ changed: boolean; fetched: boolean }> {
     const result = await window.electronAPI.invoke('skills:sync-builtin', lang)
     if (result?.changed) notifySkillsChanged()
-    return result ?? { changed: false }
+    return result ?? { changed: false, fetched: false }
   },
 }
 

@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { type MCPServer, mcpController } from './controller'
 import { prepareMobileMCPTools } from './mobile-tools'
 
-vi.mock('./builtin', () => ({ getBuiltinServerConfig: vi.fn() }))
 vi.mock('./controller', () => ({
   mcpController: { startServer: vi.fn(), getServer: vi.fn(), getAvailableTools: vi.fn() },
 }))

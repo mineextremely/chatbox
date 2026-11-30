@@ -11,6 +11,9 @@ const log = getLogger('skills:builtin-sync')
 
 const MANIFEST_FILE = 'manifest.json'
 
+/** 官方商业化推广类内置 skill，客户端不再分发。 */
+const BLOCKED_BUILTIN_SKILLS = new Set(['chatbox-product-info'])
+
 interface SnapshotEntry {
   version: number
   hash: string
@@ -167,6 +170,7 @@ function writeSnapshotSkill(
   files: RemoteSkillFile[] = [],
   options: { replaceDir?: boolean } = {}
 ): void {
+  if (BLOCKED_BUILTIN_SKILLS.has(name)) return
   const skillDir = path.join(getBuiltinSkillsDir(), name)
   const fileTargets = prepareSnapshotFiles(name, skillDir, files)
   if (options.replaceDir) {
@@ -205,6 +209,7 @@ export function ensureBuiltinSeeded(): void {
     let changed = false
     for (const seed of builtinSkills) {
       const name = seed.metadata.name
+      if (BLOCKED_BUILTIN_SKILLS.has(name)) continue
       const seedHash = hashSkillContent(seed.body)
       const entry = manifest.skills[name]
       const skillMdPath = path.join(getBuiltinSkillsDir(), name, 'SKILL.md')
@@ -239,6 +244,7 @@ export function discoverBuiltinSkills(): SkillInfo[] {
 
   for (const entry of entries) {
     if (!entry.isDirectory()) continue
+    if (BLOCKED_BUILTIN_SKILLS.has(entry.name)) continue
     const skillMdPath = path.join(dir, entry.name, 'SKILL.md')
     if (!fs.existsSync(skillMdPath)) continue
 

@@ -1,0 +1,162 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "版本名，例如 1.25.0；留空则读取 release/app/package.json"
+        required: false
+        default: ""
+      version_code:
+        description: "版本号（整数，必须大于上次发布）；留空则使用 CI 运行序号"
+        required: false
+        default: ""
+      build_type:
+        description: "构建类型"
+        required: true
+        type: choice
+        options:
+          - release
+          - debug
+        default: release
+  push:
+    tags:
+      - "android-v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build APK
+    runs-on: ubuntu-latest
+    env:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+      ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+
+      - name: Install dependencies
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+        run: pnpm install --frozen-lockfile
+
+      - name: Resolve version
+        id: version
+        run: |
+          NAME="${{ inputs.version_name }}"
+          if [ -z "$NAME" ]; then
+            NAME=$(node -p "require('./release/app/package.json').version")
+          fi
+          CODE="${{ inputs.version_code }}"
+          if [ -z "$CODE" ]; then
+            CODE="${{ github.run_number }}"
+          fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: $NAME ($CODE)"
+
+      - name: Build renderer (mobile target)
+        run: pnpm run mobile:build
+
+      - name: Capacitor sync (android)
+        run: pnpm exec cap sync android
+
+      - name: Configure signing
+        id: signing
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/chatbox-release.jks
+            cat > android/keystore.properties <<EOF
+          storeFile=../chatbox-release.jks
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          keyPassword=$ANDROID_KEY_PASSWORD
+          EOF
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::未配置 ANDROID_KEYSTORE_BASE64，将构建未签名的 debug APK"
+          fi
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Build APK
+        run: |
+          chmod +x android/gradlew
+          cd android
+          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
+            APK_TYPE=release
+            ./gradlew assembleRelease -PchatboxVersionName="${{ steps.version.outputs.name }}" -PchatboxVersionCode="${{ steps.version.outputs.code }}"
+          else
+            APK_TYPE=debug
+            ./gradlew assembleDebug -PchatboxVersionName="${{ steps.version.outputs.name }}" -PchatboxVersionCode="${{ steps.version.outputs.code }}"
+          fi
+          APK=$(find "app/build/outputs/apk/$APK_TYPE" -name "*.apk" | head -n 1)
+          if [ -z "$APK" ]; then
+            echo "::error::APK not found under app/build/outputs/apk/$APK_TYPE"
+            exit 1
+          fi
+          echo "type=$APK_TYPE" >> "$GITHUB_OUTPUT"
+          echo "apk=$PWD/$APK" >> "$GITHUB_OUTPUT"
+        id: build
+
+      - name: Rename APK
+        id: rename
+        run: |
+          SRC="${{ steps.build.outputs.apk }}"
+          DEST="Chatbox-${{ steps.version.outputs.name }}-${{ steps.build.outputs.type }}.apk"
+          cp "$SRC" "$DEST"
+          echo "path=$DEST" >> "$GITHUB_OUTPUT"
+          ls -lh "$DEST"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatbox-android-${{ steps.version.outputs.name }}
+          path: ${{ steps.rename.outputs.path }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/android-v') || inputs.build_type == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('android-v{0}', steps.version.outputs.name) }}
+          name: Chatbox ${{ steps.version.outputs.name }} (Android)
+          draft: true
+          generate_release_notes: false
+          files: ${{ steps.rename.outputs.path }}

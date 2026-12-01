@@ -85,6 +85,12 @@
 - `electron-builder.yml` 的 `win.signtoolOptions.sign: ./custom_win_sign.js` 在仓库中不存在，本地必须用 `.builder-local.yml`（已 `.gitignore`）绕过。
 - `.erb/scripts/ensure-app-deps.cjs` 要求根 `.npmrc` 有 `registry=` 行且 `release/app` 能被 pnpm 识别为 workspace；本地改为手工 `npm ci` + 绕过 `beforePack`。
 
+### 移动端（安卓 APK）
+
+- 仓库原本没有 Capacitor 原生壳，也没有任何 CI。已补上 `capacitor.config.ts`、`android/` 工程、`.github/workflows/android-release.yml` 与 `package.json` 的 `mobile:*` 脚本，说明见 `docs/technical/android-apk-ci.md`。
+- 本地已用 JDK 21 + Android SDK 35 验证：`pnpm mobile:sync` + `gradlew assembleDebug` 成功（debug 55 MB），配置测试 keystore 后 `assembleRelease` 也成功（release 49 MB，`apksigner verify` 通过）。
+- CI 入口：Actions →「Android APK」→ Run workflow；未配置 keystore secrets 时自动降级构建 debug 包，配置后产出签名 release 包并创建 draft Release。
+
 ## 4. 本地环境与命令
 
 ```bash

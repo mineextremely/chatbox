@@ -101,7 +101,7 @@ vi.mock('@ebay/nice-modal-react', () => ({
   useModal: () => ({ visible: false, hide: vi.fn(), resolve: vi.fn() }),
 }))
 
-vi.mock('@/hooks/useCopilots', () => ({
+vi.mock('@/hooks/useCopilotMemory', () => ({
   useMyCopilots: () => ({ copilots: mocks.myCopilots, addOrUpdate: mocks.addOrUpdateCopilotMock, remove: vi.fn() }),
   useCopilotMemory: () => ({
     owners: mocks.copilotMemoryOwners,
@@ -159,10 +159,6 @@ vi.mock('@/app/renderer-application', () => ({
 }))
 vi.mock('@/stores/session/session-settings', () => ({
   useSessionSettings: () => ({ sessionSettings: {} }),
-}))
-
-vi.mock('@/stores/premiumActions', () => ({
-  useAutoValidate: () => false,
 }))
 
 vi.mock('@/stores/session/agent-mode', () => ({
@@ -616,7 +612,7 @@ describe('AgentModePanel memory', () => {
     expect(mocks.settingsState.setSettings).toHaveBeenCalledWith({ memoryEnabled: false })
   })
 
-  test('shows the Copilot source and manages its memories through Copilot settings', async () => {
+  test('shows the Copilot source and manages its memories in settings', async () => {
     mocks.myCopilots.push({ id: 'cp1', name: 'Tutor', prompt: 'persona' })
     mocks.copilotMemoryOwners.push({ id: 'cp1', name: 'Tutor' })
     mocks.listCopilotMemoriesMock.mockResolvedValue([{ id: 'm1', content: 'Learner level is B1', createdAt: 1 }])
@@ -641,10 +637,9 @@ describe('AgentModePanel memory', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Manage memories' }))
     expect(onClose).toHaveBeenCalled()
-    expect(mocks.niceModalShowMock).toHaveBeenCalledWith(
-      'copilot-settings',
-      expect.objectContaining({ mode: 'edit', copilot: expect.objectContaining({ id: 'cp1' }) })
-    )
+    const { navigateToSettings } = await import('@/modals/settings-navigation')
+    expect(navigateToSettings).toHaveBeenCalledWith('/agent')
+    expect(mocks.niceModalShowMock).not.toHaveBeenCalled()
   })
 
   test('keeps a copilot without its own memory on the global list for counts and management', async () => {

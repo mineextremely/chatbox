@@ -138,7 +138,7 @@ import {
   enableCopilotMemory,
   getCopilotMemorySelection,
   removeMyCopilot,
-} from '@/stores/copilotStore'
+} from '@/stores/memoryRuntime'
 import {
   computeEffectiveAgentMode,
   prepareAgentGenerationHarness,

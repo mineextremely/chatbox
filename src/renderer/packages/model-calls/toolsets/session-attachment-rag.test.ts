@@ -3,8 +3,6 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 const queryMock = vi.fn()
 const getAttachmentsMock = vi.fn()
 const readParentsMock = vi.fn()
-const getSessionRagConfigMock = vi.fn()
-const getLicenseKeyMock = vi.fn()
 const getSettingsMock = vi.fn()
 
 vi.mock('@/platform', () => ({
@@ -15,14 +13,6 @@ vi.mock('@/platform', () => ({
       readParents: readParentsMock,
     }),
   },
-}))
-
-vi.mock('@/packages/remote', () => ({
-  getSessionRagConfig: getSessionRagConfigMock,
-}))
-
-vi.mock('@/stores/settingActions', () => ({
-  getLicenseKey: getLicenseKeyMock,
 }))
 
 vi.mock('@/stores/settingsStore', () => ({
@@ -48,8 +38,6 @@ describe('session attachment RAG toolset', () => {
         status: 'ready',
       },
     ])
-    getLicenseKeyMock.mockReturnValue(undefined)
-    getSessionRagConfigMock.mockResolvedValue(undefined)
     getSettingsMock.mockReturnValue({
       defaultRerankModel: {
         provider: 'cohere',
@@ -60,7 +48,7 @@ describe('session attachment RAG toolset', () => {
     readParentsMock.mockResolvedValue([])
   })
 
-  test('uses local default rerank model when remote session RAG rerank model is unavailable', async () => {
+  test('uses the locally configured default rerank model', async () => {
     const { getToolSet } = await import('./session-attachment-rag')
     const toolset = await getToolSet([1])
     const executeQuery = toolset.tools.query_session_attachment.execute
@@ -103,41 +91,9 @@ describe('session attachment RAG toolset', () => {
     expect(description).not.toContain('use query_session_attachment before answering')
   })
 
-  test('local default rerank model wins over remote session RAG rerank model', async () => {
-    getSessionRagConfigMock.mockResolvedValue({
-      capabilities: {
-        session_attachment_rerank: true,
-      },
-      models: {
-        rerank: 'openai:rerank',
-      },
-    })
-
-    const { getToolSet } = await import('./session-attachment-rag')
-    const toolset = await getToolSet([1])
-    const executeQuery = toolset.tools.query_session_attachment.execute
-    expect(executeQuery).toBeDefined()
-
-    await executeQuery?.(
-      { query: 'budget summary' },
-      {
-        toolCallId: 'call-1',
-        messages: [],
-        context: undefined,
-      }
-    )
-
-    expect(queryMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        plan: expect.objectContaining({
-          rerank: {
-            enabled: true,
-            model: 'cohere:rerank-v3.5',
-          },
-        }),
-      })
-    )
-  })
+  // The former test that a local rerank model wins over the remote session RAG rerank model was
+  // removed: the remote session RAG config no longer exists, so only the local model can apply
+  // (asserted by the test above).
 
   test('query_session_attachment maps search results to readable model text', async () => {
     const { getToolSet } = await import('./session-attachment-rag')

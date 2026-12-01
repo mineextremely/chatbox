@@ -5,10 +5,8 @@ import { ModelProviderEnum } from '@shared/types'
 export type { ImageModelOption } from '@chatbox/core/application/image-generation'
 
 import { createModelDependencies } from '@/adapters'
-import { getModelManifest } from '@/packages/remote'
 export interface ImageModelCatalogOptions {
   apiKey?: string
-  licenseKey?: string
   language?: string
 }
 
@@ -31,13 +29,7 @@ export async function loadProviderImageModels(
     }
   }
 
-  const manifest = await getModelManifest({
-    aiProvider: provider,
-    language: options.language,
-  })
-  return manifest.imageModels.map((model) => ({
-    modelId: model.modelId,
-    displayName: model.modelName || model.modelId,
-    ...(model.description ? { description: model.description } : {}),
-  }))
+  // The hosted model manifest was removed with the Chatbox AI service; only models the
+  // user configured locally are discoverable for this provider.
+  return []
 }

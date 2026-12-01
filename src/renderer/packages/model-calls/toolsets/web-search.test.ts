@@ -1,21 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const getLicenseKeyMock = vi.fn()
 const getExtensionSettingsMock = vi.fn()
-const parseUserLinkProMock = vi.fn()
-const parseUserLinkFreeMock = vi.fn()
 const getStoreBlobMock = vi.fn()
 const getParseLinkProviderMock = vi.fn()
 const webSearchExecutorMock = vi.fn()
 
 vi.mock('@/stores/settingActions', () => ({
-  getLicenseKey: () => getLicenseKeyMock(),
   getExtensionSettings: () => getExtensionSettingsMock(),
-}))
-
-vi.mock('@/packages/remote', () => ({
-  parseUserLinkPro: (...args: unknown[]) => parseUserLinkProMock(...args),
-  parseUserLinkFree: (...args: unknown[]) => parseUserLinkFreeMock(...args),
 }))
 
 vi.mock('@/platform', () => ({
@@ -74,10 +65,7 @@ describe('webSearchTool', () => {
 
 describe('parseLinkTool', () => {
   beforeEach(() => {
-    getLicenseKeyMock.mockReset()
     getExtensionSettingsMock.mockReset()
-    parseUserLinkProMock.mockReset()
-    parseUserLinkFreeMock.mockReset()
     getStoreBlobMock.mockReset()
     getParseLinkProviderMock.mockReset()
   })
@@ -118,8 +106,6 @@ describe('parseLinkTool', () => {
       const result = await execParseLink({ url: 'https://example.com' }, controller.signal)
 
       expect(parseLinkMock).toHaveBeenCalledWith('https://example.com', controller.signal)
-      expect(parseUserLinkProMock).not.toHaveBeenCalled()
-      expect(getLicenseKeyMock).not.toHaveBeenCalled()
       expect(result).toEqual({
         url: 'https://example.com',
         title: 'Tavily Title',
@@ -135,25 +121,24 @@ describe('parseLinkTool', () => {
         throw apiKeyError
       })
 
-      await expect(execParseLink({ url: 'https://example.com' })).rejects.toMatchObject({
-        detail: { name: 'tavily_api_key_required' },
-      })
+      // The toolset rethrows the provider error unchanged (plain Error, no structured detail).
+      await expect(execParseLink({ url: 'https://example.com' })).rejects.toThrow('tavily_api_key_required')
     })
 
-    it('throws parse_link_not_supported when no provider has the capability', async () => {
+    it('rejects when no provider has the parse_link capability', async () => {
       getParseLinkProviderMock.mockReturnValue(null)
 
-      await expect(execParseLink({ url: 'https://example.com' })).rejects.toMatchObject({
-        detail: { name: 'parse_link_not_supported' },
-      })
+      await expect(execParseLink({ url: 'https://example.com' })).rejects.toThrow(
+        'parse_link is not supported by the configured search provider'
+      )
     })
 
-    it('throws parse_link_failed when provider returns null', async () => {
+    it('rejects when the provider returns no result', async () => {
       getParseLinkProviderMock.mockReturnValue({ parseLink: vi.fn().mockResolvedValue(null) })
 
-      await expect(execParseLink({ url: 'https://example.com' })).rejects.toMatchObject({
-        detail: { name: 'parse_link_failed' },
-      })
+      await expect(execParseLink({ url: 'https://example.com' })).rejects.toThrow(
+        'parse_link returned no result for URL https://example.com'
+      )
     })
 
     it('truncates third-party result to maxLength', async () => {

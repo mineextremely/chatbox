@@ -32,15 +32,12 @@ import { DesktopAttachmentAdapter } from '@/adapters/DesktopAttachmentAdapter'
 import { rendererApplication } from '@/app/renderer-application'
 import { getLogger } from '@/lib/utils'
 import { PREVIEW_LINES } from '@/packages/context-management/attachment-payload'
-import * as localParser from '@/packages/local-parser'
 import { prepareLocalWorkAttachment } from '@/packages/mobile-work-mode/attachments'
-import * as remote from '@/packages/remote'
 import { estimateTokens } from '@/packages/token'
 import platform from '@/platform'
 import storage from '@/storage'
 import { nonSessionStorageKey } from '@/storage/non-session-key'
 import { StorageKeyGenerator } from '@/storage/StoreStorage'
-import { authInfoStore } from '@/stores/authInfoStore'
 import * as defaults from '../../shared/defaults'
 import { SESSION_ATTACHMENT_RAG_LOG_PREFIX } from '../../shared/session-attachment-rag/logging'
 import { createMessage, type Message, SessionSettingsSchema, TOKEN_CACHE_KEYS } from '../../shared/types'
@@ -640,31 +637,12 @@ async function preprocessLinkAccepted(
       }
     }
 
-    // 本地方案：解析链接内容
-    const { key, title } = await localParser.parseUrl(url)
-    const content = (await storage.getBlob(key).catch(() => '')) || ''
-
-    // 将内容存储到唯一键下
-    if (content) {
-      await storage.setBlob(uniqKey, content)
-    }
-
-    const { lineCount, byteLength, tokenCountMap } = content
-      ? computePreviewMetadata(content)
-      : { lineCount: undefined, byteLength: undefined, tokenCountMap: {} }
-
-    if (content) {
-      await storage.setItem(nonSessionStorageKey(`${uniqKey}_tokenMap`), tokenCountMap)
-    }
-
+    // 链接内容在线解析已移除：没有缓存内容时返回空内容
     return {
       url,
-      title,
-      content,
-      storageKey: uniqKey,
-      tokenCountMap,
-      lineCount,
-      byteLength,
+      title: url.replace(/^https?:\/\//, ''),
+      content: '',
+      storageKey: '',
     }
   } catch (error) {
     return {

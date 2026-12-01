@@ -25,10 +25,6 @@ function getSearchProviders() {
   const language = getLanguage()
 
   switch (provider) {
-    case 'build-in':
-      throw new Error(
-        'The built-in web search provider is no longer available. Choose another web search provider in settings.'
-      )
     case 'bing':
       selectedProviders.push(new BingSearch())
       if (language !== 'zh-Hans' && platform.type !== 'mobile') {

@@ -93,7 +93,6 @@ vi.mock('@/hooks/useSessionPresentation', () => ({
 }))
 vi.mock('@/hooks/useVersion', () => ({ default: () => ({ isExceeded: false, isExceededResolved: true }) }))
 vi.mock('@/packages/initial_data', () => ({ defaultSessionsForCN: [], defaultSessionsForEN: [] }))
-vi.mock('@/packages/remote', () => ({ recordCopilotUsage: vi.fn() }))
 vi.mock('@/packages/session-startup-recovery', () => ({
   sessionStartupRecovery: {},
   useSessionStartupGuard: vi.fn(),
@@ -102,7 +101,6 @@ vi.mock('@/packages/session-startup-recovery', () => ({
 }))
 vi.mock('@/platform', () => ({ default: { type: 'mobile' } }))
 vi.mock('@/presentation/session/session-archive-notification', () => ({ showSessionArchiveUndo: vi.fn() }))
-vi.mock('@/stores/authInfoStore', () => ({ useAuthInfoStore: () => false }))
 vi.mock('@/stores/lastUsedModelStore', () => ({ lastUsedModelStore: {} }))
 vi.mock('@/stores/session/agent-mode', () => ({ useSessionAgentMode: () => ({ value: 'off' }) }))
 vi.mock('@/stores/session/crud', () => ({ switchCurrentSession: vi.fn() }))

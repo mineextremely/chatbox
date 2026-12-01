@@ -1,7 +1,7 @@
 /** biome-ignore-all lint/suspicious/useAwait: In-memory async adapters mirror Promise-based host ports. */
 
 import type { SessionHeaderRead, SettingsStoragePort } from '@chatbox/core/ports'
-import { createAuthInfoStore, createChatQueryClient, createLastUsedModelStore, QueryKeys } from '@chatbox/react'
+import { createChatQueryClient, createLastUsedModelStore, QueryKeys } from '@chatbox/react'
 import type { Session } from '@shared/types'
 import { InMemorySessionRepository } from '@chatbox/core/testing'
 import { describe, expect, test, vi } from 'vitest'
@@ -58,7 +58,6 @@ function createDependencies() {
     settingsStorage,
     ensureAutoLaunch,
     options: {
-      authInfoStore: createAuthInfoStore({ storage: new MemoryPersistStorage() }),
       lastUsedModelStore: createLastUsedModelStore({ storage: new MemoryPersistStorage() }),
       sessionRepository: repository,
       settingsStorage,

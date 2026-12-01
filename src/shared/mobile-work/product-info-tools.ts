@@ -38,42 +38,14 @@ const commands = [
 ]
 const inputSchema = z.object({ argv: z.array(z.string().max(32000)).min(1).max(16) }).strict()
 
-function account(settings: Settings) {
-  const detail = settings.licenseDetail
+function account(_settings: Settings) {
+  // P4：官方账号/许可证体系已移除，只保留固定的未登录状态。
   return {
-    signedIn: settings.licenseActivationMethod === 'login',
-    licenseConfigured: Boolean(settings.licenseKey),
-    activationMethod: settings.licenseActivationMethod ?? 'none',
-    hasExpiredLicense: Boolean(settings.hasExpiredLicense),
-    plan: detail
-      ? { name: detail.name, plan: detail.plan, status: detail.status, expiresAt: detail.expires_at }
-      : undefined,
-    quota: detail
-      ? {
-          unifiedTokens: {
-            used: detail.unified_token_usage,
-            total: detail.unified_token_limit,
-            remainingPercentage: Number(
-              (
-                100 *
-                Math.min(
-                  1,
-                  Math.max(
-                    0,
-                    detail.unified_token_limit > 0
-                      ? 1 - detail.unified_token_usage / detail.unified_token_limit
-                      : detail.remaining_quota_unified
-                  )
-                )
-              ).toFixed(1)
-            ),
-            nextRefreshTime: detail.token_next_refresh_time,
-            expireTime: detail.token_expire_time,
-          },
-          expansionPack: { used: detail.expansion_pack_usage, total: detail.expansion_pack_limit },
-          image: { used: detail.image_used_count, total: detail.image_total_quota },
-        }
-      : undefined,
+    signedIn: false,
+    licenseConfigured: false,
+    activationMethod: 'none',
+    hasExpiredLicense: false,
+    quota: undefined as Record<string, unknown> | undefined,
   }
 }
 

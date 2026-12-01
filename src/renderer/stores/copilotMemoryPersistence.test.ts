@@ -36,9 +36,7 @@ function deferred() {
 }
 
 async function loadStores() {
-  const copilots = await import('./copilotStore')
-  const { rendererMemoryService } = await import('./memoryRuntime')
-  return { ...copilots, rendererMemoryService }
+  return import('./memoryRuntime')
 }
 
 beforeEach(() => {

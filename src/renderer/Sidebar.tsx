@@ -7,7 +7,6 @@ import {
   IconDownload,
   IconInfoCircle,
   IconLayoutSidebarLeftCollapse,
-  IconMessageChatbot,
   IconPhotoPlus,
   IconPlus,
   type IconProps,
@@ -238,14 +237,6 @@ export default function Sidebar() {
             label={t('Create Image')}
             icon={IconPhotoPlus}
             onClick={handleCreateNewPictureSession}
-          />
-          <SidebarNavRow
-            label={t('My Copilots')}
-            icon={IconMessageChatbot}
-            onClick={() => {
-              navigate({ to: '/copilots' })
-              closeOnSmallScreen()
-            }}
           />
           <Box
             data-testid={TestId.sidebar.scrollDivider}

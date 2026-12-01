@@ -15,12 +15,10 @@ export function useProviderImageModels(
   providerSettings?: ProviderSettings
 ): ImageModelOption[] {
   const language = useLanguage()
-  const licenseKey = useSettingsStore((state) => state.licenseKey)
   const { data } = useQuery({
     ...providerImageModelsQueryOptions(provider, {
       apiKey: provider === ModelProviderEnum.OpenRouter ? providerSettings?.apiKey : undefined,
       language,
-      licenseKey,
     }),
     enabled,
   })

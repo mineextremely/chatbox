@@ -10,8 +10,6 @@ const {
   defaultEmbeddingModelState,
   mockParseFileLocally,
   mockParseFileWithMineru,
-  mockGetSessionRagConfig,
-  mockUploadAndCreateUserFile,
   mockSetBlob,
   mockGetBlob,
   mockDelBlob,
@@ -45,14 +43,6 @@ const {
     defaultEmbeddingModelState: defaultEmbeddingModel,
     mockParseFileLocally: vi.fn(),
     mockParseFileWithMineru: vi.fn(),
-    mockGetSessionRagConfig: vi.fn(async () => ({
-      models: { embedding: 'openai:text-embedding-3-small', rerank: 'openai:rerank' },
-      capabilities: {
-        session_attachment_embedding: sessionRagCapability.enabled,
-        session_attachment_rerank: false,
-      },
-    })),
-    mockUploadAndCreateUserFile: vi.fn(),
     mockSetBlob: vi.fn(async (key: string, value: string) => {
       blobs.set(key, value)
     }),
@@ -92,23 +82,8 @@ vi.mock('@/storage', () => ({
   },
 }))
 
-vi.mock('@/packages/remote', () => ({
-  getSessionRagConfig: mockGetSessionRagConfig,
-  uploadAndCreateUserFile: mockUploadAndCreateUserFile,
-}))
-
 vi.mock('./settingActions', () => ({
-  getLicenseKey: () => licenseState.key,
   isPro: () => Boolean(licenseState.key),
-}))
-
-vi.mock('@/stores/authInfoStore', () => ({
-  authInfoStore: {
-    getState: () => ({
-      getTokens: () =>
-        authTokensState.hasTokens ? { accessToken: 'access-token', refreshToken: 'refresh-token' } : null,
-    }),
-  },
 }))
 
 vi.mock('./settingsStore', () => ({
@@ -204,8 +179,6 @@ describe('preprocessFile local parser fallback', () => {
     defaultEmbeddingModelState.value = undefined
     mockParseFileLocally.mockReset()
     mockParseFileWithMineru.mockReset()
-    mockGetSessionRagConfig.mockClear()
-    mockUploadAndCreateUserFile.mockReset()
     mockSetBlob.mockReset()
     mockSetBlob.mockImplementation(async (key: string, value: string) => {
       blobStore.set(key, value)
@@ -232,15 +205,15 @@ describe('preprocessFile local parser fallback', () => {
         const result = await prepareFileAttachment(createFile('report.docx'), { provider: '', modelId: '' })
         expect(result.error).toBeUndefined()
         expect(result.content).toBe('Local Office text')
-        expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
-      } finally {
+          } finally {
         Object.assign(platform, previous)
       }
     }
   )
 
   it.each(['local'] as const)(
-    'falls back for a malformed mobile Office document with %s selected and a license',
+    // The remote cloud-parsing fallback is gone: a malformed mobile Office document fails locally.
+    'reports a local parse failure for a malformed mobile Office document with %s selected and a license',
     async (type) => {
       parserState.type = type
       const platform = (await import('@/platform')).default
@@ -248,12 +221,10 @@ describe('preprocessFile local parser fallback', () => {
       Object.assign(platform, { type: 'mobile', isDesktopLike: false })
       try {
         mockParseFileLocally.mockRejectedValueOnce(new Error('Invalid document archive'))
-        blobStore.set('office-remote', 'Cloud Office text')
-        mockUploadAndCreateUserFile.mockResolvedValueOnce('office-remote')
         const result = await prepareFileAttachment(createFile('bad.docx'), { provider: '', modelId: '' })
-        expect(result.error).toBeUndefined()
-        expect(result.content).toBe('Cloud Office text')
-        expect(mockUploadAndCreateUserFile).toHaveBeenCalled()
+        expect(result.error).toBe('local_parser_failed')
+        expect(result.content).toBe('')
+        expect(result.storageKey).toBe('')
       } finally {
         Object.assign(platform, previous)
       }
@@ -266,7 +237,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' }, { source: 'pasted-text' })
 
-    expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
     expect(result.content).toBe('')
     expect(result.storageKey).toBe('')
     expect(result.error).toBe('local_parser_failed')
@@ -278,7 +248,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' }, { source: 'pasted-text' })
 
-    expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
     expect(result.content).toBe('')
     expect(result.storageKey).toBe('')
     expect(result.error).toBe('empty_attachment_content')
@@ -306,7 +275,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
     expect(mockCleanupOrphanedBlobs).toHaveBeenCalledTimes(1)
     // Retry happens even when the cleanup found no orphans: space may have been
     // freed outside the cleanup's accounting (e.g. temp parse blob reclaim).
@@ -468,8 +436,7 @@ describe('preprocessFile local parser fallback', () => {
       expect(fetch.mock.calls[0][0]).toBe('https://api.deepseek.com/v1/tools/ocr')
       expect((fetch.mock.calls[0][1].headers as Record<string, string>).Authorization).toBe('Bearer ds-key')
       expect(mockParseFileLocally).not.toHaveBeenCalled()
-      expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
-    })
+      })
 
     it('requires the DeepSeek API key before uploading', async () => {
       parserState.deepseekApiKey = ' '
@@ -558,7 +525,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
     expect(result.error).toBe('file_storage_quota_exceeded')
   })
 
@@ -573,16 +539,16 @@ describe('preprocessFile local parser fallback', () => {
     expect(result.error).toBe('file_preprocess_failed')
   })
 
-  it('uses local parsing before a configured provider parser', async () => {
+  // Non-OCR local formats are still parsed locally before the configured provider parser.
+  it('uses local parsing for local document formats even when a provider parser is selected', async () => {
     parserState.type = 'deepseek'
-    const file = createFile('local-first.pdf')
+    const file = createFile('local-first.xlsx')
     blobStore.set('local-key', 'local parsed content')
     mockParseFileLocally.mockResolvedValueOnce({ isSupported: true, key: 'local-key' })
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
     expect(mockParseFileLocally).toHaveBeenCalledWith(file)
-    expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.content).toBe('local parsed content')
     expect(result.parserType).toBe('local')
@@ -596,22 +562,24 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.ragMode).toBe('inline')
     expect(result.sessionAttachmentAvailability).toBe('allowed')
     expect(result.tokenCountMap?.default).toBe(parsedContent.length)
   })
 
-  it('uses session retrieval for over-threshold attachments when session RAG embedding is available', async () => {
+  it('uses session retrieval for over-threshold attachments when a default embedding model is configured', async () => {
     const file = createFile('licensed-large.pdf')
     const parsedContent = 'a'.repeat(256 * 1024 + 1)
+    defaultEmbeddingModelState.value = {
+      provider: 'openai',
+      model: 'text-embedding-3-small',
+    }
     blobStore.set('local-key', parsedContent)
     mockParseFileLocally.mockResolvedValueOnce({ isSupported: true, key: 'local-key' })
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockGetSessionRagConfig).toHaveBeenCalledWith({ licenseKey: 'licensed-key' })
     expect(result.error).toBeUndefined()
     expect(result.ragMode).toBe('session-retrieval')
     expect(result.sessionAttachmentAvailability).toBe('allowed')
@@ -627,7 +595,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.ragMode).toBe('inline')
     expect(result.sessionAttachmentAvailability).toBe('allowed')
@@ -642,7 +609,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.ragMode).toBe('inline')
     expect(result.sessionAttachmentAvailability).toBe('allowed')
@@ -657,7 +623,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.ragMode).toBe('inline')
     expect(result.sessionAttachmentAvailability).toBe('allowed')
@@ -674,7 +639,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.ragMode).toBe('inline')
     expect(result.sessionAttachmentAvailability).toBe('allowed')
@@ -696,7 +660,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.ragMode).toBe('session-retrieval')
     expect(result.sessionAttachmentAvailability).toBe('allowed')
@@ -714,7 +677,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.ragMode).toBe('inline')
     expect(result.sessionAttachmentAvailability).toBe('allowed')
@@ -733,7 +695,6 @@ describe('preprocessFile local parser fallback', () => {
 
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' })
 
-    expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.ragMode).toBe('inline')
     expect(result.sessionAttachmentAvailability).toBe('allowed')
@@ -770,10 +731,8 @@ describe('preprocessFile local parser fallback', () => {
         expect(result.parserType).toBe('local-workspace')
         expect(result.rawStorageKey).toBeTruthy()
         expect(blobStore.get(result.rawStorageKey!)).toMatch(/^data:[^,]*;base64,/)
-        expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
-        expect(mockParseFileLocally).not.toHaveBeenCalled()
-        expect(mockGetSessionRagConfig).not.toHaveBeenCalled()
-      } finally {
+            expect(mockParseFileLocally).not.toHaveBeenCalled()
+          } finally {
         Object.assign(platform, { type: previousType, isDesktopLike: previousDesktop })
       }
     }
@@ -819,7 +778,6 @@ describe('preprocessFile local parser fallback', () => {
     const result = await prepareFileAttachment(file, { provider: '', modelId: '' }, { agentMode: true })
 
     expect(mockParseFileLocally).not.toHaveBeenCalled()
-    expect(mockUploadAndCreateUserFile).not.toHaveBeenCalled()
     expect(result.error).toBeUndefined()
     expect(result.content).toContain('[File: no-parser.pdf')
     expect(result.storageKey).toBe(storageKey)

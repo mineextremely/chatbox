@@ -6,7 +6,6 @@ import platform from '@/platform'
 import type { PlatformType } from '@/platform/interfaces'
 import { settingsService } from '@/settings-runtime'
 import { StorageKeyGenerator } from '@/storage/StoreStorage'
-import * as settingActions from '@/stores/settingActions'
 import { apiRequest } from '@/utils/request'
 import { currentBlobStorage } from './CurrentBlobStorage'
 import { type ModelBlobStorage, RendererModelStorageAdapter } from './RendererModelStorageAdapter'
@@ -79,7 +78,7 @@ export async function createModelDependencies(
   return {
     storage: createStorageAdapter(options),
     request: options.request ?? createRequestAdapter(platformInfo, options.apiRequestClient),
-    getRemoteConfig: options.getRemoteConfig ?? settingActions.getRemoteConfig,
+    getRemoteConfig: options.getRemoteConfig ?? (() => ({})),
     oauth:
       options.oauth ??
       (isDesktopLikePlatform(platformType)

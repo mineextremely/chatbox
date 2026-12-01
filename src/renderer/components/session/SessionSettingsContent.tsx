@@ -40,7 +40,7 @@ import {
   SettingsSection,
   useSettingsDensity,
 } from '@/components/settings/SettingsLayout'
-import { useMyCopilots } from '@/hooks/useCopilots'
+import { useMyCopilots } from '@/hooks/useCopilotMemory'
 import { useFieldDraft } from '@/hooks/useFieldDraft'
 import { useProviders } from '@/hooks/useProviders'
 import { navigateToSettings } from '@/modals/settings-navigation'

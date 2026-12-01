@@ -51,7 +51,7 @@ import { getOS } from '@/packages/navigator'
 import platform from '@/platform'
 import { createSandboxProvider } from '@/sandbox'
 import { resolveContextSandbox } from '@/sandbox/context'
-import { getCopilotMemorySelection } from '@/stores/copilotStore'
+import { getCopilotMemorySelection } from '@/stores/memoryRuntime'
 
 import { SESSION_ATTACHMENT_RAG_LOG_PREFIX } from '../../../shared/session-attachment-rag/logging'
 import { createAttachmentResolver } from './attachment-resolver'

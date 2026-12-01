@@ -9,8 +9,7 @@ function readiness(
 }
 
 describe('getWebSearchConfigurationIssue', () => {
-  it('accepts the built-in provider without extra configuration', () => {
-    expect(getWebSearchConfigurationIssue(readiness({ provider: 'build-in' }))).toBeNull()
+  it('accepts providers that need no extra configuration', () => {
     expect(getWebSearchConfigurationIssue(readiness({ provider: 'bing' }))).toBeNull()
   })
 

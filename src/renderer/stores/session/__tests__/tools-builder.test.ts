@@ -37,7 +37,7 @@ const {
   },
   getSettingsMock: vi.fn(),
   isProMock: vi.fn(),
-  webSearchProvider: { current: 'build-in' },
+  webSearchProvider: { current: 'bing' },
   buildCodeExecutionToolsMock: vi.fn(),
   buildRunCommandToolMock: vi.fn(),
   getSessionAttachmentRagToolSetMock: vi.fn(),
@@ -160,10 +160,6 @@ vi.mock('@/stores/settingsStore', () => ({
   },
 }))
 
-vi.mock('@/packages/remote', () => ({
-  getLicenseDetailRealtime: vi.fn(),
-}))
-
 vi.mock('@/stores/settingActions', () => ({
   getExtensionSettings: () => ({
     webSearch: {
@@ -283,7 +279,7 @@ beforeEach(async () => {
   settingsState.licensePlanName = undefined
   settingsState.licenseActivationMethod = undefined
   settingsState.hasExpiredLicense = false
-  webSearchProvider.current = 'build-in'
+  webSearchProvider.current = 'bing'
   platformName.current = 'darwin'
   isProMock.mockReturnValue(true)
   buildCodeExecutionToolsMock.mockReturnValue({
@@ -645,7 +641,6 @@ describe('buildToolsForSession', () => {
     expect(result.tools.code_execution).toBeDefined()
     expect(result.instructions).toContain('## Git')
     expect(result.instructions).toContain('prefix its name with `chatbox/`')
-    expect(result.instructions).toContain('Co-authored-by: Chatbox <chatbox@chatboxai.com>')
   })
 
   test('v2 command contract exposes run_command and retires legacy command tools', async () => {
@@ -910,6 +905,7 @@ describe('buildToolsForSession', () => {
   })
 
   test('webBrowsing=true exposes parse_link when configured search provider supports it', async () => {
+    webSearchProvider.current = 'deepseek'
     const model = createMockModel()
     const result = await buildToolsForSession(model, {
       webBrowsing: true,

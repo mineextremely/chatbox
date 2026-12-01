@@ -20,11 +20,9 @@ function memory() {
   return state.memory
 }
 
-vi.mock('@/stores/copilotStore', () => ({
+vi.mock('@/stores/memoryRuntime', () => ({
   getCopilotName: vi.fn().mockResolvedValue(undefined),
   getCopilotMemorySelection: (id: string | undefined) => memory().getCopilotMemorySelection(id),
-}))
-vi.mock('@/stores/memoryRuntime', () => ({
   rendererMemoryService: { listMemoriesForScope: (scope: MemoryScope) => memory().listMemoriesForScope(scope) },
 }))
 vi.mock('@/stores/agentPersonaStore', () => ({

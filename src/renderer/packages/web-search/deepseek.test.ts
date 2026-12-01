@@ -23,7 +23,7 @@ describe('DeepSeekSearch.parseLink', () => {
     })
   })
 
-  it('reports HTTP failures as parse_link_failed with the DeepSeek message', async () => {
+  it('reports HTTP failures with the DeepSeek message', async () => {
     const search = new DeepSeekSearch('shared-key')
     vi.spyOn(search, 'fetch').mockRejectedValue(
       Object.assign(new Error('[POST] "https://api.deepseek.com/v1/tools/fetch": 402 Payment Required'), {
@@ -34,17 +34,17 @@ describe('DeepSeekSearch.parseLink', () => {
 
     const error = await search.parseLink('https://example.com').catch((e: unknown) => e)
     expect(error).toBeInstanceOf(Error)
-    expect((error as Error).message).toContain('parse_link_failed')
+    expect((error as Error).message).toContain('DeepSeek could not read')
     expect((error as Error).message).toContain('402')
     expect((error as Error).message).toContain('Insufficient Balance')
   })
 
-  it('rejects credentialed URLs as parse_link_failed without requesting', async () => {
+  it('rejects credentialed URLs without requesting', async () => {
     const search = new DeepSeekSearch('shared-key')
     const fetchSpy = vi.spyOn(search, 'fetch')
 
     const error = await search.parseLink('https://user:pass@example.com').catch((e: unknown) => e)
-    expect((error as Error).message).toContain('parse_link_failed')
+    expect((error as Error).message).toContain('DeepSeek could not read')
     expect((error as Error).message).toContain('DeepSeek fetch only accepts')
     expect(fetchSpy).not.toHaveBeenCalled()
   })

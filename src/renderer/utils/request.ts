@@ -42,14 +42,9 @@ async function retryRequest<T>(fn: () => Promise<T>, retry: number, url: string)
   throw requestError || new Error('Unknown error')
 }
 
-function buildHeaders(options: RequestOptions, url: string): Headers {
+function buildHeaders(options: RequestOptions): Headers {
   const headers = new Headers(options.headers)
   headers.set('Content-Type', 'application/json')
-
-  if (options.useProxy && !isLocalHost(url) && platform.type !== 'mobile' && platform.type !== 'desktop') {
-    headers.set('CHATBOX-TARGET-URI', url)
-    headers.set('CHATBOX-PLATFORM', platform.type)
-  }
 
   return headers
 }
@@ -57,15 +52,9 @@ function buildHeaders(options: RequestOptions, url: string): Headers {
 async function doRequest(url: string, options: RequestOptions): Promise<Response> {
   const { signal, retry = 3, useProxy = false, body, method } = options
   let requestUrl = url
-  const headers = buildHeaders(options, url)
+  const headers = buildHeaders(options)
   const nativeBackgroundStream =
     platform.type === 'mobile' && backgroundStreamPrototypeEnabled && isBackgroundStreamRequest(url, body, headers)
-
-  if (useProxy && !isLocalHost(url) && platform.type !== 'mobile' && platform.type !== 'desktop') {
-    const version = await platform.getVersion()
-    headers.set('CHATBOX-VERSION', version || 'unknown')
-    requestUrl = 'https://cors-proxy.chatboxai.app/proxy-api/completions'
-  }
 
   const makeRequest = async () => {
     let res: Response

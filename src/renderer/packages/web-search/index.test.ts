@@ -167,9 +167,8 @@ describe('webSearchExecutor', () => {
       webSearch: { provider: 'searxng', searxngBaseUrl: '   ' },
     } as ReturnType<typeof getExtensionSettings>)
 
-    await expect(webSearchExecutor({ query: 'missing url' }, {})).rejects.toMatchObject({
-      code: 20036,
-    })
+    // The implementation reports a plain Error with a user-facing message (no legacy error code).
+    await expect(webSearchExecutor({ query: 'missing url' }, {})).rejects.toThrow(/Add one in settings/)
   })
 
   it('searches DeepSeek with the DeepSeek model provider key', async () => {
@@ -195,9 +194,8 @@ describe('webSearchExecutor', () => {
       providers: { deepseek: { apiKey: '  ' } },
     } as unknown as ReturnType<typeof settingsStore.getState>)
 
-    await expect(webSearchExecutor({ query: 'missing deepseek key' }, {})).rejects.toMatchObject({
-      code: 20048,
-    })
+    // The implementation reports a plain Error with a user-facing message (no legacy error code).
+    await expect(webSearchExecutor({ query: 'missing deepseek key' }, {})).rejects.toThrow(/Add one in settings/)
   })
 
   it('propagates the provider error when every configured provider fails', async () => {

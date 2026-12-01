@@ -60,10 +60,8 @@ export async function createModelDependencies(): Promise<ModelDependencies> {
         return response
       },
     },
-    getRemoteConfig: () => {
-      // Main层的远程配置，暂时不需要用到
-      throw new Error('Not implemented')
-    },
+    // Hosted remote config was removed with the Chatbox AI service.
+    getRemoteConfig: () => ({}),
   }
 }
 

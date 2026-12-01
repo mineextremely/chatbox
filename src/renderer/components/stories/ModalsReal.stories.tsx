@@ -5,9 +5,7 @@ import { MessageRoleEnum, ModelProviderEnum, SessionHeaderSchema, type Session }
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from '@tanstack/react-router'
-import { type ComponentType, useEffect, useReducer, useRef, useState } from 'react'
-import i18n from '@/i18n'
-import { settingsStore } from '@/stores/settingsStore'
+import { type ComponentType, useEffect, useReducer, useRef } from 'react'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -58,8 +56,7 @@ export const ModalRegistryStates: StoryObj = {
       <Paper withBorder radius="md" p="md">
         <Text size="sm" c="dimmed">
           Registered modal ids include welcome, file-parse-error, content-viewer, session-settings, app-store-rating,
-          agent-mode-reward-claim-success, artifact-preview, clear-session-list, export-chat, message-edit, json-viewer,
-          report-content, model-edit, thread-name-edit, vibedrop-publish, and copilot-settings.
+          artifact-preview, clear-session-list, export-chat, message-edit, json-viewer, model-edit, and thread-name-edit.
         </Text>
       </Paper>
     </Stack>
@@ -79,48 +76,6 @@ export const AppStoreRatingStates: StoryObj = {
       <OpenModal loadModal={() => import('@/modals/AppStoreRating').then((module) => module.default)} />
     </ModalPreview>
   ),
-}
-
-export const AgentModeRewardClaimSuccessStates: StoryObj = {
-  name: 'Agent Mode limited-time reward success',
-  parameters: {
-    uiInventoryTargets: ['src/renderer/modals/AgentModeRewardClaimSuccess'],
-  },
-  render: () => <AgentModeRewardClaimSuccessFixture />,
-}
-
-function AgentModeRewardClaimSuccessFixture() {
-  const [ready, setReady] = useState(i18n.language === 'zh-Hans')
-
-  useEffect(() => {
-    const previousLanguage = i18n.language
-    const previousSettingsLanguage = settingsStore.getState().language
-    settingsStore.setState({ language: 'zh-Hans' })
-    void i18n.changeLanguage('zh-Hans').then(() => setReady(true))
-    return () => {
-      settingsStore.setState({ language: previousSettingsLanguage })
-      void i18n.changeLanguage(previousLanguage)
-    }
-  }, [])
-
-  if (!ready) {
-    return null
-  }
-
-  return (
-    <ModalPreview
-      title="AgentModeRewardClaimSuccess"
-      description="Production success modal with mocked reward points and expiry. Does not call the claim API."
-    >
-      <OpenModal
-        loadModal={() => import('@/modals/AgentModeRewardClaimSuccess').then((module) => module.default)}
-        props={{
-          tokenLimit: 200000,
-          expiresAt: '2026-08-03T12:00:00.000000+08:00',
-        }}
-      />
-    </ModalPreview>
-  )
 }
 
 export const AttachLinkStates: StoryObj = {
@@ -212,24 +167,6 @@ export const JsonViewerStates: StoryObj = {
   ),
 }
 
-export const VibedropPublishStates: StoryObj = {
-  name: 'VibeDrop publish modal visibility and success states',
-  parameters: {
-    uiInventoryTargets: ['src/renderer/modals/VibedropPublish'],
-  },
-  render: () => (
-    <ModalPreview
-      title="VibedropPublish"
-      description="VibeDrop publish modal: visibility choice (link-only/public) and the published URL success state with copy and open actions."
-    >
-      <OpenModal
-        loadModal={() => import('@/modals/VibedropPublish').then((module) => module.default)}
-        props={{ html: '<!doctype html><title>Chatbox demo</title><h1>Hello</h1>', uniqueId: 'story-demo' }}
-      />
-    </ModalPreview>
-  ),
-}
-
 export const ModelEditStates: StoryObj = {
   name: 'Model edit modal existing chat model capability states',
   parameters: {
@@ -253,24 +190,6 @@ export const ModelEditStates: StoryObj = {
             type: 'chat',
           },
         }}
-      />
-    </ModalPreview>
-  ),
-}
-
-export const ReportContentStates: StoryObj = {
-  name: 'Report content modal type and detail states',
-  parameters: {
-    uiInventoryTargets: ['src/renderer/modals/ReportContent'],
-  },
-  render: () => (
-    <ModalPreview
-      title="ReportContent"
-      description="Actual report content modal with content id, report type selector, details textarea, cancel, and submit action."
-    >
-      <OpenModal
-        loadModal={() => import('@/modals/ReportContent').then((module) => module.default)}
-        props={{ contentId: 'img-item-story-0001' }}
       />
     </ModalPreview>
   ),

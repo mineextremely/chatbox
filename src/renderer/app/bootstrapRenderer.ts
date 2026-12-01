@@ -14,7 +14,6 @@ import { currentSessionIdAtom } from '@/stores/atoms/sessionAtoms'
 import { initLastUsedModelStore } from '@/stores/lastUsedModelStore'
 import * as migration from '@/stores/migration'
 import { initOnboardingStore } from '@/stores/onboardingStore'
-import { initLoginLicenseStateReconciliation } from '@/stores/premiumActions'
 import { initRecentDirectoriesStore } from '@/stores/recentDirectoriesStore'
 import { isSessionGenerating } from '@/stores/sessionActivityStore'
 import { initSettingsStore } from '@/stores/settingsStore'
@@ -68,7 +67,6 @@ export async function bootstrapRenderer(application: RendererApplication): Promi
   ])
 
   void i18n.changeLanguage(settings.language)
-  initLoginLicenseStateReconciliation()
 
   const startMigration = () =>
     startSessionMigrationTrickle({

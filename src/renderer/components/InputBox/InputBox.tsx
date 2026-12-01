@@ -711,18 +711,12 @@ const InputBox = forwardRef<InputBoxRef, InputBoxProps>(
       [agentModeEntry, model, modelSupportsAgentMode]
     )
 
-    const licenseKey = useSettingsStore((state) => state.licenseKey)
-    const licenseDetail = useSettingsStore((state) => state.licenseDetail)
-    const licensePlanName = useSettingsStore((state) => state.licensePlanName)
     const sandboxQuery = useQuery({
       queryKey: [
         'token-estimation-sandbox',
         agentModeEntry.value,
         modelSupportsAgentMode,
         currentSessionMergedSettings?.workingDirectories,
-        licenseKey,
-        licenseDetail,
-        licensePlanName,
       ],
       queryFn: () =>
         resolveTokenSandboxMode(

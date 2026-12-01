@@ -17,9 +17,6 @@ export function getWebSearchConfigurationIssue(
   provider: WebSearchProviderValue = settings.extension.webSearch.provider
 ): WebSearchConfigurationIssue | null {
   switch (provider) {
-    case 'build-in':
-      // Removed provider: no credentials can satisfy it; runtime reports it as unsupported.
-      return null
     case 'searxng':
       return settings.extension.webSearch.searxngBaseUrl?.trim() ? null : 'searxng-instance'
     case 'bing':

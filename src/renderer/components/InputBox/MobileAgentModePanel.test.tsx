@@ -74,7 +74,7 @@ vi.mock('@/stores/settingsStore', () => ({
       setSettings: mocks.setSettings,
     }),
 }))
-vi.mock('@/hooks/useCopilots', () => ({
+vi.mock('@/hooks/useCopilotMemory', () => ({
   useMyCopilots: () => ({ copilots: mocks.copilots, addOrUpdate: mocks.updateCopilot }),
   useCopilotMemory: () => ({
     owners: mocks.owners,
@@ -302,7 +302,7 @@ describe('Mobile Agent Mode memory', () => {
     await waitFor(() => expect(mocks.listMemories).toHaveBeenCalledTimes(2))
   })
 
-  test('uses the existing session Copilot and closes before opening its saved settings', async () => {
+  test('uses the existing session Copilot and manages its memories in settings', async () => {
     mocks.session.copilotId = 'saved'
     mocks.copilots = [{ id: 'saved', name: 'Tutor', prompt: '' }]
     mocks.owners = [{ id: 'saved', name: 'Tutor' }]
@@ -312,12 +312,8 @@ describe('Mobile Agent Mode memory', () => {
     expect(screen.getByText('Tutor')).toBeInTheDocument()
     fireEvent.click(await screen.findByRole('button', { name: 'Manage memories' }))
     expect(mocks.listCopilotMemories).toHaveBeenCalledWith('saved')
-    expect(mocks.showModal).toHaveBeenCalledWith('copilot-settings', {
-      copilot: mocks.copilots[0],
-      mode: 'edit',
-      onSave: mocks.updateCopilot,
-    })
-    expect(mocks.close.mock.invocationCallOrder[0]).toBeLessThan(mocks.showModal.mock.invocationCallOrder[0])
-    expect(mocks.navigate).not.toHaveBeenCalled()
+    expect(mocks.navigate).toHaveBeenCalledWith('/agent')
+    expect(mocks.close.mock.invocationCallOrder[0]).toBeLessThan(mocks.navigate.mock.invocationCallOrder[0])
+    expect(mocks.showModal).not.toHaveBeenCalled()
   })
 })

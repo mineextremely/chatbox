@@ -219,7 +219,6 @@ const AgentModePanel = forwardRef<AgentModePanelHandle, AgentModePanelProps>(fun
   const webSearchProvider = webSearch.provider
   const setSettings = useSettingsStore((s) => s.setSettings)
   const providerSettings = useSettingsStore((s) => s.providers)
-  const licenseKey = useSettingsStore((s) => s.licenseKey)
   const webSearchProviderLabel =
     WEB_SEARCH_PROVIDERS.find((p) => p.value === webSearchProvider)?.label ?? webSearchProvider
   const webSearchConfigurationIssue = webBrowsingMode

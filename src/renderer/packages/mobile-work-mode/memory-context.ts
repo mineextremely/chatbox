@@ -10,7 +10,7 @@ import type { ModelDependencies } from '@shared/types/adapters'
 import { combineMemoryStateTokens } from '@shared/types/agent-persona'
 import { languageNameMap } from '@/i18n/locales'
 import { buildAgentMemoryTools } from '@/packages/model-calls/toolsets/agent-memory'
-import { getCopilotMemorySelection } from '@/stores/copilotStore'
+import { getCopilotMemorySelection } from '@/stores/memoryRuntime'
 import { rendererMemoryService } from '@/stores/memoryRuntime'
 
 export async function prepareCapacitorMemoryContext(

@@ -18,7 +18,7 @@ function settings(overrides: Partial<Settings> = {}): Settings {
   return {
     extension: {
       webSearch: {
-        provider: 'build-in',
+        provider: 'bing',
       },
     },
     ...overrides,
@@ -85,7 +85,9 @@ describe('model rig slot settings', () => {
         settings({ extension: { webSearch: { provider: 'bing' }, documentParser: { type: 'local' } } })
       )
     ).toBe(false)
-    expect(isSlotPresetOn('search', settings())).toBe(true)
+    // No provider configured means the app default search preset is on.
+    const withoutSearchProvider = { ...settings(), extension: {} } as unknown as Settings
+    expect(isSlotPresetOn('search', withoutSearchProvider)).toBe(true)
     expect(isSlotPresetOn('search', settings({ extension: { webSearch: { provider: 'tavily' } } }))).toBe(false)
   })
 
@@ -207,7 +209,7 @@ describe('model rig slot tests', () => {
   test('local document parser passes without a network call', async () => {
     const result = await runSlotTest('parser', {
       settings: settings({
-        extension: { webSearch: { provider: 'build-in' }, documentParser: { type: 'local' } },
+        extension: { webSearch: { provider: 'bing' }, documentParser: { type: 'local' } },
       }),
       configuredProviderIds: new Set(),
       isDesktopLike: true,
@@ -223,7 +225,7 @@ describe('DeepSeek document parser', () => {
   function parserDeps(apiKey: string) {
     return {
       settings: settings({
-        extension: { webSearch: { provider: 'build-in' }, documentParser: { type: 'deepseek' } },
+        extension: { webSearch: { provider: 'bing' }, documentParser: { type: 'deepseek' } },
         providers: { [ModelProviderEnum.DeepSeek]: { apiKey } },
       }),
       configuredProviderIds: new Set<string>(),

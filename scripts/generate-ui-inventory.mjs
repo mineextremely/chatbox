@@ -271,7 +271,7 @@ function inventoryFor(file) {
   const source = readFileSync(file, 'utf8')
   const relative = rel(file)
   const fallbackName = path.basename(file, '.tsx').replace(/^\$/, '')
-  const kind = detectKind(file, source)
+  const kind = detectKind(relative, source)
   const platformSignals = detectPlatformSignals(source)
   const storyDefinitions = kind === 'story' ? detectStories(source) : []
   const storybookTitle = kind === 'story' ? detectStorybookTitle(source) : undefined

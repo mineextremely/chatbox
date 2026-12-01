@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { CopilotMemoriesSection, MemoriesSection, SoulEditor } from '@/components/settings/agent-persona'
+import { MemoriesSection, SoulEditor } from '@/components/settings/agent-persona'
 import { SettingSwitchRow, SettingsListItem, SettingsPage, SettingsSection } from '@/components/settings/SettingsLayout'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
@@ -60,8 +60,6 @@ export function RouteComponent() {
       )}
 
       <MemoriesSection />
-
-      <CopilotMemoriesSection />
     </SettingsPage>
   )
 }

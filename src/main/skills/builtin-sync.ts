@@ -14,7 +14,7 @@ const MANIFEST_FILE = 'manifest.json'
 const FETCH_TIMEOUT_MS = 10_000
 
 /** 官方商业化推广类内置 skill，客户端不再分发。 */
-const BLOCKED_BUILTIN_SKILLS = new Set(['chatbox-product-info'])
+const BLOCKED_BUILTIN_SKILLS = new Set(['chatbox-product-info', 'vibedrop'])
 
 interface SnapshotEntry {
   version: number

@@ -34,7 +34,6 @@ import {
   IconFileZip,
   IconInfoCircle,
   IconLoader2,
-  IconMessageReport,
   IconPencil,
   IconPhotoPlus,
   IconPlayerStopFilled,
@@ -416,10 +415,6 @@ const _Message: FC<Props> = (props) => {
       }
     }
 
-  const onReport = useCallback(async () => {
-    await NiceModal.show('report-content', { contentId: getMessageText(msg) || msg.id })
-  }, [msg])
-
   const onDelMsg = useCallback(async () => {
     const shouldConfirmCacheBreak =
       confirmCacheBreakingDelete || (await shouldConfirmPromptCacheDelete?.(msg.id, 'message')) === true
@@ -717,15 +712,6 @@ const _Message: FC<Props> = (props) => {
       },
       ...(compactHereMenuItem ? [compactHereMenuItem] : []),
       { divider: true },
-      ...(msg.role === 'assistant'
-        ? [
-            {
-              text: t('report'),
-              icon: IconMessageReport,
-              onClick: onReport,
-            },
-          ]
-        : []),
       ...(process.env.NODE_ENV === 'development'
         ? [
             {
@@ -753,7 +739,6 @@ const _Message: FC<Props> = (props) => {
     [
       t,
       msg.role,
-      onReport,
       quoteMsg,
       onDelMsg,
       onViewMessageJson,
@@ -1030,7 +1015,7 @@ const _Message: FC<Props> = (props) => {
           ))}
         </Box>
         {props.sessionType === 'picture' && contentParts.filter((p) => p.type === 'image').length > 0 && (
-          <PictureGallery pictures={contentParts.filter((p) => p.type === 'image')} onReport={onReport} />
+          <PictureGallery pictures={contentParts.filter((p) => p.type === 'image')} />
         )}
         {isBubbleLayout && errorTipsElement}
         <Modal

@@ -8,9 +8,8 @@ import { RendererSettingsStorage } from '@/adapters/RendererSettingsStorage'
 import { getLogger } from '@/lib/utils'
 import platform from '@/platform'
 import { createRendererQueryLifecycle } from '@/react-bindings/renderer-query-lifecycle'
-import { authInfoStore } from '@/stores/authInfoStore'
-import { getCopilotName } from '@/stores/copilotStore'
 import { initLastUsedModelStore, lastUsedModelStore } from '@/stores/lastUsedModelStore'
+import { getCopilotName } from '@/stores/memoryRuntime'
 import {
   type CreateRendererApplicationOptions,
   createRendererApplication,
@@ -41,7 +40,6 @@ const settingsEffectsHost = {
 }
 
 const common: Omit<CreateRendererApplicationOptions, 'host'> = {
-  authInfoStore,
   lastUsedModelStore,
   queryClient,
   queryLifecycle: createRendererQueryLifecycle(),

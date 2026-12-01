@@ -1,8 +1,7 @@
-import NiceModal from '@ebay/nice-modal-react'
 import { Button, Divider, Flex, Group, Loader, Stack, Switch, Text } from '@mantine/core'
 import { type FC, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useCopilotMemory, useMyCopilots } from '@/hooks/useCopilots'
+import { useCopilotMemory, useMyCopilots } from '@/hooks/useCopilotMemory'
 import { navigateToSettings } from '@/modals/settings-navigation'
 import { listCopilotMemories, listMemories } from '@/stores/agentPersonaStore'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -26,7 +25,7 @@ export function useAgentMemorySettings({
   // turning it on replaces global memory for those chats. Ownership is tracked by
   // copilot id, so a copilot used straight from the store qualifies too.
   const globalMemoryEnabled = useSettingsStore((s) => s.memoryEnabled !== false)
-  const { copilots: myCopilots, addOrUpdate: updateCopilot } = useMyCopilots()
+  const { copilots: myCopilots } = useMyCopilots()
   const {
     owners: copilotMemoryOwners,
     isEnabled: isCopilotMemoryEnabled,
@@ -81,22 +80,8 @@ export function useAgentMemorySettings({
     [setSettings]
   )
 
-  const openCopilotSettings = useCallback(() => {
-    if (!savedCopilot) return
-    onClose()
-    void NiceModal.show('copilot-settings', {
-      copilot: savedCopilot,
-      mode: 'edit',
-      onSave: updateCopilot,
-    })
-  }, [onClose, savedCopilot, updateCopilot])
-
-  const settingsPath = savedCopilot && effectiveMemorySource === 'copilot' ? undefined : '/agent'
+  const settingsPath = '/agent'
   const manageMemories = () => {
-    if (savedCopilot && effectiveMemorySource === 'copilot') {
-      openCopilotSettings()
-      return
-    }
     onClose()
     navigateToSettings('/agent')
   }

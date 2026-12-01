@@ -13,13 +13,4 @@ export const CHATBOX_BUILD_CHANNEL = (process.env.CHATBOX_BUILD_CHANNEL || 'unkn
 // CI 从 tag 注入的完整版本号（含 -beta.N），本地构建为空
 export const CHATBOX_BUILD_VERSION = process.env.CHATBOX_BUILD_VERSION || ''
 
-// api.chatboxai.app
-export const USE_LOCAL_API = process.env.USE_LOCAL_API || ''
-export const USE_BETA_API = process.env.USE_BETA_API || ''
-export const USE_NEWDB_API = process.env.USE_NEWDB_API || ''
-
-// chatboxai.app
-export const USE_LOCAL_CHATBOX = process.env.USE_LOCAL_CHATBOX || ''
-export const USE_BETA_CHATBOX = process.env.USE_BETA_CHATBOX || ''
-
 export const NODE_ENV = process.env.NODE_ENV || 'development'

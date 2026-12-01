@@ -116,7 +116,6 @@ export const uiStore = createStore(
         } | null,
         widthFull: false, // Stored UI preference
         modelSelectorTab: 'all' as 'all' | 'favorite',
-        showCopilotsInNewSession: false,
         sidebarWidth: null as number | null, // Custom sidebar width, null means use default
         collapsedSessionFolderIds: [] as string[],
         agentModeSmartSwitchingDefault: true,
@@ -379,10 +378,6 @@ export const uiStore = createStore(
           set({ newSessionWorkingDirectoriesDefault: directories })
         },
 
-        setShowCopilotsInNewSession: (showCopilotsInNewSession: boolean) => {
-          set({ showCopilotsInNewSession })
-        },
-
         setSidebarWidth: (sidebarWidth: number | null) => {
           set({ sidebarWidth })
         },
@@ -427,7 +422,6 @@ export const uiStore = createStore(
       partialize: (state) => ({
         widthFull: state.widthFull,
         modelSelectorTab: state.modelSelectorTab,
-        showCopilotsInNewSession: state.showCopilotsInNewSession,
         sidebarWidth: state.sidebarWidth,
         collapsedSessionFolderIds: state.collapsedSessionFolderIds,
         agentModeSmartSwitchingDefault: state.agentModeSmartSwitchingDefault,

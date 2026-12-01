@@ -88,42 +88,42 @@
 
 | 状态 | 位置 | 内容 | 处理 |
 | --- | --- | --- | --- |
-| ⬜ | `src/shared/services/native-license.ts`（146 行） | `/api/license/{activate,validate,deactivate,detail,inspection}` 客户端，`DEFAULT_API_ORIGIN = 'https://api.chatboxai.app'`（`:26`） | 删除 |
-| ⬜ | `src/shared/services/license-activation.ts` | 许可证激活流程 | 删除 |
-| ⬜ | `src/shared/services/native-account.ts`（400+ 行） | 邮箱验证码登录、token 刷新、web auth token、用户资料、许可证列表、Chatbox AI 模型目录 | 删除 |
-| ⬜ | `src/renderer/packages/remote.ts`（1305 行） | 官方 API 客户端总入口：`/api/auth/*`、`/api/user/*`、`/api/license/*`、`/api/premium/price`、`/api/system_copilots/*`、`/api/client_notifications/next`、`/api/model_manifest`、`/api/chatbox_ai/model_list`、`/api/provider_models_info`、`/api/vibedrop/issue-key`、`/api/files/*`、`/api/links/parse` 等 | 🟨 大改造：保留与官方无关的部分（如本地能力），或整体重写为极简 HTTP 工具 |
-| ⬜ | `src/renderer/stores/licensePlan.ts`、`src/renderer/hooks/useAuthTokens.ts`、`authStore` 等登录态 | 许可证等级判定（`isChatboxAIPlanFree`）、token 存储 | 删除 |
-| ⬜ | `src/shared/types/settings.ts`、`src/shared/types.ts` | `ChatboxAILicenseDetail`、`licenseKey`、`licensePlanName` 等类型与设置字段 | 删除（含设置迁移） |
+| ✅ | `src/shared/services/native-license.ts`（146 行） | `/api/license/{activate,validate,deactivate,detail,inspection}` 客户端，`DEFAULT_API_ORIGIN = 'https://api.chatboxai.app'`（`:26`） | 删除 |
+| ✅ | `src/shared/services/license-activation.ts` | 许可证激活流程 | 删除 |
+| ✅ | `src/shared/services/native-account.ts`（400+ 行） | 邮箱验证码登录、token 刷新、web auth token、用户资料、许可证列表、Chatbox AI 模型目录 | 删除 |
+| ✅ | `src/renderer/packages/remote.ts`（1305 行） | 官方 API 客户端总入口：`/api/auth/*`、`/api/user/*`、`/api/license/*`、`/api/premium/price`、`/api/system_copilots/*`、`/api/client_notifications/next`、`/api/model_manifest`、`/api/chatbox_ai/model_list`、`/api/provider_models_info`、`/api/vibedrop/issue-key`、`/api/files/*`、`/api/links/parse` 等 | 🟨 大改造：保留与官方无关的部分（如本地能力），或整体重写为极简 HTTP 工具 |
+| ✅ | `src/renderer/stores/licensePlan.ts`、`src/renderer/hooks/useAuthTokens.ts`、`authStore` 等登录态 | 许可证等级判定（`isChatboxAIPlanFree`）、token 存储 | 删除 |
+| 🟨 | `src/shared/types/settings.ts`、`src/shared/types.ts` | `ChatboxAILicenseDetail`、`licenseKey`、`licensePlanName` 等类型与设置字段 | 删除（含设置迁移） |
 
 ## 7. P5：官方服务依赖（功能会随之消失，需决策）
 
 | 状态 | 位置 | 内容 | 处理 |
 | --- | --- | --- | --- |
-| 🟨 | `src/main/skills/builtin-sync.ts:103` | 从 `https://api.chatboxai.app` 拉 `builtin_skills` manifest，覆盖本地 skill 快照（`userData/builtin-skills`，hash=sha256(trim(body))） | 🟨 保留本地种子与同步能力，但改为**仅用户点击设置页「同步」并二次确认后**才拉取，启动时不联网 |
-| ⬜ | `src/main/skills/builtin/chatbox-product-info.ts` + `src/shared/skills/chatbox-product-info.ts:1-6` | 内置 skill「Chatbox 产品信息」，抓 `chatboxai.app/llms.txt` 与 `pricing.md` 回答产品/价格问题 | 删除该 skill 与测试（`builtin/index.test.ts:19-20`） |
-| ⬜ | `src/main/app-updater.ts:104-108` | 自动更新检查硬编码 5 个官方 `auto_upgrade` 域名 | 🟨 改指向自己的 release（或直接禁用更新器） |
-| ⬜ | `src/renderer/packages/remote.ts:597` | 网页抓取走 `https://cors-proxy.chatboxai.app/api/fetch-webpage` | 🟨 改为本地/自建代理 |
-| ⬜ | `src/renderer/components/Artifact.tsx:263` | Artifact 预览 iframe 指向 `https://artifact-preview.chatboxai.app/preview` | 🟨 改本地渲染或禁用预览 |
-| ⬜ | `packages/chatbox-core/src/mcp/builtin.ts`（云端 MCP） | 预置 `mcp.chatboxai.app` 云端 MCP 服务器（`docs/technical/tools-and-integrations.md:56`） | 删除内置列表 |
-| ⬜ | `src/renderer/packages/mcp/oauth-provider.ts:44-49` | OAuth 客户端元数据指向 `chatboxai.app/.well-known/oauth-client` | 🟨 改为自有 client |
-| ⬜ | `src/shared/services/native-document-parser.ts:74` | `parseNativeChatboxAIDocument()` 文档解析走官方服务（设置里 `documentParser.type = 'chatbox-ai'`） | 删除，只保留本地解析器 |
-| ⬜ | `src/shared/services/native-web-search.ts` | 联网搜索若干 provider（含 `api.querit.ai`、Bing、DeepSeek 等），Chatbox AI 作为其中一种 | 🟨 只删 Chatbox AI 选项 |
-| ⬜ | `src/renderer/pages/ClientNotificationWindow.tsx` + `remote.ts:354` | 服务端推送的通知窗（营销/公告弹窗；正文/封面图经 `NotificationMarkdown.tsx:5` 的 `assets.chatboxai.app` 白名单加载，含展示与点击埋点） | ⬜ 决策：整删，还是保留公告能力、只去营销内容 |
-| ⬜ | `src/renderer/packages/remote.ts:184-260` | `/api/system_copilots/*`（远程 copilot 市场）、`/api/premium/price`、`/api/remote_config/*`、`/api/dialog_config`、`/api/session_rag/config` | 逐个判定；这些是「官方下发配置」，删除后相关能力需本地兜底 |
-| ⬜ | `src/renderer/routes/guide/**` | 新手引导会话（含「去 chatboxai.app 完成授权」等待卡 `ClaimWaitingCard.tsx:70`、许可证激活步骤 `useStreamParser.ts:260`） | ⬜ 决策：删除引导，还是重写成不依赖账号的引导 |
+| ✅ | `src/main/skills/builtin-sync.ts:103` | 从 `https://api.chatboxai.app` 拉 `builtin_skills` manifest，覆盖本地 skill 快照（`userData/builtin-skills`，hash=sha256(trim(body))） | 🟨 保留本地种子与同步能力，但改为**仅用户点击设置页「同步」并二次确认后**才拉取，启动时不联网 |
+| ✅ | `src/main/skills/builtin/chatbox-product-info.ts` + `src/shared/skills/chatbox-product-info.ts:1-6` | 内置 skill「Chatbox 产品信息」，抓 `chatboxai.app/llms.txt` 与 `pricing.md` 回答产品/价格问题 | 删除该 skill 与测试（`builtin/index.test.ts:19-20`） |
+| ✅ | `src/main/app-updater.ts:104-108` | 自动更新检查硬编码 5 个官方 `auto_upgrade` 域名 | 🟨 改指向自己的 release（或直接禁用更新器） |
+| ✅ | `src/renderer/packages/remote.ts:597` | 网页抓取走 `https://cors-proxy.chatboxai.app/api/fetch-webpage` | 🟨 改为本地/自建代理 |
+| ✅ | `src/renderer/components/Artifact.tsx:263` | Artifact 预览 iframe 指向 `https://artifact-preview.chatboxai.app/preview` | 🟨 改本地渲染或禁用预览 |
+| ✅ | `packages/chatbox-core/src/mcp/builtin.ts`（云端 MCP） | 预置 `mcp.chatboxai.app` 云端 MCP 服务器（`docs/technical/tools-and-integrations.md:56`） | 删除内置列表 |
+| ✅ | `src/renderer/packages/mcp/oauth-provider.ts:44-49` | OAuth 客户端元数据指向 `chatboxai.app/.well-known/oauth-client` | 🟨 改为自有 client |
+| ✅ | `src/shared/services/native-document-parser.ts:74` | `parseNativeChatboxAIDocument()` 文档解析走官方服务（设置里 `documentParser.type = 'chatbox-ai'`） | 删除，只保留本地解析器 |
+| ✅ | `src/shared/services/native-web-search.ts` | 联网搜索若干 provider（含 `api.querit.ai`、Bing、DeepSeek 等），Chatbox AI 作为其中一种 | 🟨 只删 Chatbox AI 选项 |
+| ✅ | `src/renderer/pages/ClientNotificationWindow.tsx` + `remote.ts:354` | 服务端推送的通知窗（营销/公告弹窗；正文/封面图经 `NotificationMarkdown.tsx:5` 的 `assets.chatboxai.app` 白名单加载，含展示与点击埋点） | ⬜ 决策：整删，还是保留公告能力、只去营销内容 |
+| ✅ | `src/renderer/packages/remote.ts:184-260` | `/api/system_copilots/*`（远程 copilot 市场）、`/api/premium/price`、`/api/remote_config/*`、`/api/dialog_config`、`/api/session_rag/config` | 逐个判定；这些是「官方下发配置」，删除后相关能力需本地兜底 |
+| ✅ | `src/renderer/routes/guide/**` | 新手引导会话（含「去 chatboxai.app 完成授权」等待卡 `ClaimWaitingCard.tsx:70`、许可证激活步骤 `useStreamParser.ts:260`） | ⬜ 决策：删除引导，还是重写成不依赖账号的引导 |
 
 ## 8. P6：静态资源、演示数据、i18n、打包元数据
 
 | 状态 | 位置 | 内容 | 处理 |
 | --- | --- | --- | --- |
-| ⬜ | `src/renderer/packages/initial_data.ts` | 首次运行的示例会话/助手（大量 `static.chatboxai.app` 头像、`download.chatboxai.app/image-demo/*` 示例图） | 🟨 换成本地静态图或删除示例数据 |
-| ⬜ | `src/renderer/components/NotificationMarkdown.tsx:5` | `NOTIFICATION_ASSET_ORIGIN = 'https://assets.chatboxai.app'` | 随通知功能一起处理 |
+| ✅ | `src/renderer/packages/initial_data.ts` | 首次运行的示例会话/助手（大量 `static.chatboxai.app` 头像、`download.chatboxai.app/image-demo/*` 示例图） | 🟨 换成本地静态图或删除示例数据 |
+| ✅ | `src/renderer/components/NotificationMarkdown.tsx:5` | `NOTIFICATION_ASSET_ORIGIN = 'https://assets.chatboxai.app'` | 随通知功能一起处理 |
 | ⬜ | `src/renderer/i18n/**`（`locales/*`、`changelogs/changelog_{en,zh_Hans,zh_Hant}.ts`、`for-key-scan.ts`） | 大量 Chatbox AI 套餐/许可证/试用文案与更新日志 | 🟨 按 key 清理，避免残留死 key |
 | ⬜ | `package.json` | `name`/`productName` = `xyz.chatboxapp.ce`、`version` 0.0.1、`repository` 指向 chatboxai/chatbox | 🟨 改成你的 fork 信息 |
 | ⬜ | `electron-builder.yml:1-2,119-120` | `productName: Chatbox`、`appId: xyz.chatboxapp.app`、`publish: provider: s3`（官方 bucket，构建时需凭据） | 🟨 换成自己的 appId 与（或删除）publish 配置 |
 | ⬜ | `release/app/package.json` | 版本仍是 `1.24.4`，与根 `0.0.1` 不一致 | 🟨 统一版本号 |
 | ⬜ | `README.md` | 官方下载徽章、chatboxai.app 下载链接、releases 指向官方仓库 | 🟨 改成自己的说明（可选） |
-| ⬜ | `src/renderer/stores/session/tools-builder.ts:396` | 生成提交信息时附加 `Co-authored-by: Chatbox <chatbox@chatboxai.com>` | 🟨 改或删 |
+| ✅ | `src/renderer/stores/session/tools-builder.ts:396` | 生成提交信息时附加 `Co-authored-by: Chatbox <chatbox@chatboxai.com>` | 🟨 改或删 |
 
 ## 9. 建议实施顺序（每步都要能编译 + 跑测试）
 

@@ -48,12 +48,9 @@ export function getProxy() {
   return settingsStore.getState().proxy
 }
 
-export function getLicenseKey() {
-  return settingsStore.getState().licenseKey
-}
-
+// P4：许可证体系已移除，不存在需要许可证的付费能力。
 export function isPro() {
-  return !!getLicenseKey()
+  return false
 }
 
 export function getRemoteConfig() {

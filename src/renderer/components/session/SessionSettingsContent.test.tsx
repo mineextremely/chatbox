@@ -55,7 +55,9 @@ vi.mock('@/components/common/Avatar', () => ({ AssistantAvatar: () => <div /> })
 vi.mock('@/components/Image', () => ({ handleImageInputAndSave: vi.fn(), ImageInStorage: () => <div /> }))
 vi.mock('@/components/ui/tooltip', () => ({ AppTooltip: ({ children }: { children: ReactNode }) => children }))
 vi.mock('@/adapters/CurrentBlobStorage', () => ({ currentBlobStorage: { set: vi.fn() } }))
-vi.mock('@/hooks/useCopilots', () => ({ useMyCopilots: () => ({ copilots: [{ id: 'copilot-1', name: 'Mover' }] }) }))
+vi.mock('@/hooks/useCopilotMemory', () => ({
+  useMyCopilots: () => ({ copilots: [{ id: 'copilot-1', name: 'Mover' }] }),
+}))
 vi.mock('@/storage/StoreStorage', () => ({ StorageKeyGenerator: { picture: (key: string) => `picture:${key}` } }))
 
 vi.mock('@/app/renderer-application', () => ({

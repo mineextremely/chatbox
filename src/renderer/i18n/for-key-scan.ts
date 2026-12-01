@@ -66,12 +66,6 @@ function _errorI18nKeys(t: (key: string) => string) {
     'The {{model}} API itself does not support sending files. Due to the complexity of file parsing locally, Chatbox only processes text-based files (including code).'
   )
   t(
-    'An error occurred while processing your request. Please try again later. If this error continues, please send an email to hi@chatboxai.com for support.'
-  )
-  t(
-    'An unknown error occurred. Please try again later. If this error continues, please send an email to hi@chatboxai.com for support.'
-  )
-  t(
     'The {{model}} API itself does not support web browsing. Supported models: <OpenMorePlanButton>Chatbox AI models</OpenMorePlanButton>, {{supported_web_browsing_models}}'
   )
   t('The {{model}} API itself does not support web browsing. Supported models: {{supported_web_browsing_models}}')

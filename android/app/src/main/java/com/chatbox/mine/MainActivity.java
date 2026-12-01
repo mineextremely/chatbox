@@ -1,4 +1,4 @@
-package xyz.chatboxapp.ce;
+package com.chatbox.mine;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -20,12 +20,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 深链：chatbox:// 与开发用 chatbox-dev://，与主进程注册的 URL Scheme 保持一致 -->
+            <!-- 深链：使用独立 scheme，避免与官方版 chatbox:// 抢占 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="chatbox" />
+                <data android:scheme="chatboxmine" />
             </intent-filter>
 
             <intent-filter>

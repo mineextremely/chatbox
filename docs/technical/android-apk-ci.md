@@ -7,10 +7,10 @@
 
 | 路径 | 作用 |
 | --- | --- |
-| `capacitor.config.ts` | Capacitor 配置：`appId: xyz.chatboxapp.ce`、`webDir: release/app/dist/renderer`、SplashScreen/Keyboard 插件参数 |
+| `capacitor.config.ts` | Capacitor 配置：`appId: com.chatbox.mine`、`appName: Chatbox Mine`、`webDir: release/app/dist/renderer`、SplashScreen 插件参数 |
 | `android/` | Capacitor 生成的原生工程（AGP 8.7.2 / Gradle 8.11.1 / compileSdk 35 / minSdk 23） |
 | `android/app/build.gradle` | 版本号与签名配置：读 `android/keystore.properties`，支持 `-PchatboxVersionName` / `-PchatboxVersionCode` 与 `CHATBOX_VERSION_NAME` / `CHATBOX_VERSION_CODE` |
-| `android/app/src/main/AndroidManifest.xml` | 加 `usesCleartextTraffic`（本地 Ollama/LM Studio 走 http）、`chatbox://` 与 `chatbox-dev://` 深链 |
+| `android/app/src/main/AndroidManifest.xml` | 加 `usesCleartextTraffic`（本地 Ollama/LM Studio 走 http）、`chatboxmine://` 与 `chatbox-dev://` 深链 |
 | `.github/workflows/android-release.yml` | 手动触发的 APK 流水线 |
 | `package.json` 的 `mobile:*` 脚本 | 本地构建/同步辅助命令 |
 
@@ -78,5 +78,5 @@ cd android && ./gradlew assembleDebug    # Windows 用 gradlew.bat
 
 - 桌面端独有的能力（本地文件系统桥、Electron IPC、自动更新、沙箱执行器等）在移动端不可用，走的是 `src/renderer/platform/mobile_platform.ts` 的 Capacitor 实现。
 - 首次 CI 运行需要下载 Gradle 发行包与 SDK 依赖，耗时约 5–10 分钟；之后有缓存会快很多。
-- 只要仓库仍在使用本 fork 的 `appId: xyz.chatboxapp.ce`，它就和官方 Chatbox 是两个独立应用，可并存安装。
+- 本 fork 的包名是 `com.chatbox.mine`（应用名 `Chatbox Mine`），与官方 `xyz.chatboxapp.ce` 完全独立，可并存安装；深链用 `chatboxmine://` 而非 `chatbox://`，不会抢占官方版的链接。
 - 当前 CI 只产出 APK，不产出 AAB（Google Play 需要 AAB，可另行加一条 `bundleRelease`）。

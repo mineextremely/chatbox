@@ -25,7 +25,7 @@
    - `version_code`：整数版本号，必须比上一次发布大；留空则使用 GitHub 的递增运行序号。
    - `build_type`：`release` 或 `debug`。
 3. 运行结束后：
-   - **Artifacts** 里有 `chatbox-android-<version>`（保留 30 天）。
+   - **Artifacts** 里有 `chatbox-mine-android-<version>`（保留 30 天），APK 名为 `Chatbox-Mine-<version>-<type>.apk`。
    - 当 `build_type=release` 或推送了 `android-v*` 标签时，还会创建一个 **draft GitHub Release**，APK 已挂在上面。
 
 推送标签也能触发：
@@ -34,6 +34,11 @@
 git tag android-v1.25.0
 git push origin android-v1.25.0
 ```
+
+## 安装到手机
+
+- 包名 `com.chatbox.mine`、应用名 `Chatbox Mine`，与官方版 `xyz.chatboxapp.ce` 互不冲突，可以同时安装。
+- debug APK 用调试证书签名，首次安装需在系统里允许「安装未知来源应用」；debug 与 release（若以后配了签名）数据不互通。
 
 ## 签名（可选）
 

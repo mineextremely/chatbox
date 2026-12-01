@@ -138,7 +138,7 @@ jobs:
         id: rename
         run: |
           SRC="${{ steps.build.outputs.apk }}"
-          DEST="Chatbox-${{ steps.version.outputs.name }}-${{ steps.build.outputs.type }}.apk"
+          DEST="Chatbox-Mine-${{ steps.version.outputs.name }}-${{ steps.build.outputs.type }}.apk"
           cp "$SRC" "$DEST"
           echo "path=$DEST" >> "$GITHUB_OUTPUT"
           ls -lh "$DEST"
@@ -146,7 +146,7 @@ jobs:
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
-          name: chatbox-android-${{ steps.version.outputs.name }}
+          name: chatbox-mine-android-${{ steps.version.outputs.name }}
           path: ${{ steps.rename.outputs.path }}
           if-no-files-found: error
           retention-days: 30

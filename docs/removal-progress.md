@@ -77,6 +77,7 @@
 - 名称统一为 `Chatbox Mine`：新增 `src/shared/constants/app.ts` 的 `APP_DISPLAY_NAME`，关于页、设置-关于、标题栏、`index.html` 标题均改用；`electron-builder.yml` 的 `productName` 与 `appId`（`com.chatbox.mine`）同步，并删除官方 S3 发布源。
 - README（英文与 `doc/README-CN.md`）顶部加非官方分支声明，说明改动与上游无关联；`GITHUB_RELEASES_URL` 指向 `mineextremely/chatbox`。
 - Android 图标/启动图由 `pnpm run mobile:assets` 从新素材重新生成（74 个资源）。
+- Windows 可执行文件内置图标/版本信息需打包后执行 `pnpm run brand:exe`：electron-builder 自带的 rcedit 在 winCodeSign 压缩包内，本机无创建符号链接权限时解压失败、图标与版本号会停留在 Electron 默认值；该脚本改用独立 rcedit（首次运行自动下载到 `.cache/rcedit`）重写图标与版本资源。
 ## 3. 剩余工作
 
 ### 行为变化与待决策

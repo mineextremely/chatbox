@@ -20,6 +20,7 @@
     "postinstall": "node .erb/scripts/postinstall.cjs",
     "package": "tsx ./.erb/scripts/clean.js && pnpm run build && cross-env UPDATE_CHANNEL=alpha electron-builder build --publish never",
     "package:all": "tsx ./.erb/scripts/clean.js && pnpm run build && cross-env UPDATE_CHANNEL=alpha electron-builder build --publish never --win --mac --linux",
+    "brand:exe": "node scripts/apply-brand-exe.cjs",
     "electron:publish-mac": "pnpm run build && electron-builder build --publish always --mac",
     "electron:publish-linux": "pnpm run build && electron-builder build --publish always --linux",
     "electron:publish-win": "pnpm run build && electron-builder build --publish always --win",

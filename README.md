@@ -6,13 +6,15 @@
 <h1 align="center">
 <img src='./doc/statics/icon.png' width='30'>
 <span>
-    Chatbox
-    <span style="font-size:8px; font-weight: normal;">(Community Edition)</span>
+    Chatbox Mine
+    <span style="font-size:8px; font-weight: normal;">(unofficial fork)</span>
 </span>
 </h1>
 <p align="center">
-    <em>Your Ultimate AI Copilot on the Desktop. <br />Chatbox is a desktop client for ChatGPT, Claude and other LLMs, available on Windows, Mac, Linux</em>
+    <em>A personal, de-branded fork of Chatbox Community Edition.<br />Removes the official Chatbox AI account, licensing and cloud integrations; ships desktop and Android builds under its own name and icon.</em>
 </p>
+
+> **Unofficial fork.** This repository is a modified fork of [Chatbox Community Edition](https://github.com/chatboxai/chatbox), which is licensed under the GNU GPLv3. It is not affiliated with, endorsed by, or supported by Chatbox AI. "Chatbox" is used only to describe the upstream project; the app icon, name and package identifiers are this fork's own.
 
 <p align="center">
 <a href="https://github.com/chatboxai/chatbox/releases" target="_blank">

@@ -119,10 +119,11 @@
 | ✅ | `src/renderer/packages/initial_data.ts` | 首次运行的示例会话/助手（大量 `static.chatboxai.app` 头像、`download.chatboxai.app/image-demo/*` 示例图） | 🟨 换成本地静态图或删除示例数据 |
 | ✅ | `src/renderer/components/NotificationMarkdown.tsx:5` | `NOTIFICATION_ASSET_ORIGIN = 'https://assets.chatboxai.app'` | 随通知功能一起处理 |
 | ⬜ | `src/renderer/i18n/**`（`locales/*`、`changelogs/changelog_{en,zh_Hans,zh_Hant}.ts`、`for-key-scan.ts`） | 大量 Chatbox AI 套餐/许可证/试用文案与更新日志 | 🟨 按 key 清理，避免残留死 key |
-| ⬜ | `package.json` | `name`/`productName` = `xyz.chatboxapp.ce`、`version` 0.0.1、`repository` 指向 chatboxai/chatbox | 🟨 改成你的 fork 信息 |
-| ⬜ | `electron-builder.yml:1-2,119-120` | `productName: Chatbox`、`appId: xyz.chatboxapp.app`、`publish: provider: s3`（官方 bucket，构建时需凭据） | 🟨 换成自己的 appId 与（或删除）publish 配置 |
+| ⬜ | `package.json` | `name`/`productName` = `xyz.chatboxapp.ce`、`version` 0.0.1、`repository` 指向 chatboxai/chatbox | 🟨 打包元数据已改在 `electron-builder.yml`；根 `package.json` 的 name/repository 仍是上游值 |
+| ✅ | `resources/icon-*`、`assets/icon.*`、`src/renderer/static/icon.png`、`doc/statics/icon.png` | 官方应用图标与启动图（Chatbox 商标） | 已全部替换为自绘「气泡 + M」标记，源文件在 `.screenshots/brand/` |
+| ✅ | `electron-builder.yml:1-2` | `productName: Chatbox`、`appId: xyz.chatboxapp.app`、`publish: provider: s3`（官方 bucket） | 已改为 `productName: Chatbox Mine`、`appId: com.chatbox.mine`，并删除官方 s3 publish 配置 |
 | ⬜ | `release/app/package.json` | 版本仍是 `1.24.4`，与根 `0.0.1` 不一致 | 🟨 统一版本号 |
-| ⬜ | `README.md` | 官方下载徽章、chatboxai.app 下载链接、releases 指向官方仓库 | 🟨 改成自己的说明（可选） |
+| ✅ | `README.md` | 官方下载徽章、chatboxai.app 下载链接、releases 指向官方仓库 | 已改为 `Chatbox Mine` 的非官方分支说明，releases 指向 `mineextremely/chatbox` |
 | ✅ | `src/renderer/stores/session/tools-builder.ts:396` | 生成提交信息时附加 `Co-authored-by: Chatbox <chatbox@chatboxai.com>` | 🟨 改或删 |
 
 ## 9. 建议实施顺序（每步都要能编译 + 跑测试）

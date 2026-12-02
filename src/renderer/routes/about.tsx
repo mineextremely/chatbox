@@ -22,10 +22,11 @@ import { useIsSmallScreen } from '@/hooks/useScreenChange'
 import useVersion from '@/hooks/useVersion'
 import platform from '@/platform'
 import iconPNG from '@/static/icon.png'
+import { APP_DISPLAY_NAME } from '@shared/constants/app'
 import { useLanguage } from '@/stores/settingsStore'
 import { installUpdate, useUpdateStore } from '@/stores/updateStore'
 
-const GITHUB_RELEASES_URL = 'https://github.com/chatboxai/chatbox/releases'
+const GITHUB_RELEASES_URL = 'https://github.com/mineextremely/chatbox/releases'
 
 export const Route = createFileRoute('/about')({
   component: RouteComponent,
@@ -45,8 +46,8 @@ function RouteComponent() {
             <Image h={100} w={100} mah={'20vw'} maw={'20vw'} src={iconPNG} />
             <Stack flex={1} gap="xxs">
               <Flex justify="space-between" align="center" wrap="wrap" gap={isSmallScreen ? 'xs' : 'sm'} rowGap="xs">
-                <Title order={5} lh={1.5} lineClamp={1} title={`Chatbox v${version.version}`}>
-                  Chatbox {/\d/.test(version.version) ? `(v${version.version})` : ''}
+                <Title order={5} lh={1.5} lineClamp={1} title={`${APP_DISPLAY_NAME} v${version.version}`}>
+                  {APP_DISPLAY_NAME} {/\d/.test(version.version) ? `(v${version.version})` : ''}
                 </Title>
 
                 <UpdateSection language={language} needCheckUpdate={version.needCheckUpdate} />

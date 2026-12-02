@@ -9,6 +9,7 @@ import platform from '@/platform'
 import { router } from '@/router'
 import { UpdateSection } from '@/routes/about'
 import iconPNG from '@/static/icon.png'
+import { APP_DISPLAY_NAME } from '@shared/constants/app'
 import { useLanguage, useSettingsStore } from '@/stores/settingsStore'
 
 export const Route = createFileRoute('/settings/about')({
@@ -33,7 +34,7 @@ export function RouteComponent() {
           label={
             <Flex align="center" gap="sm">
               <Image src={iconPNG} w={32} h={32} radius="md" />
-              <span>Chatbox{hasVersion ? ` ${version.version}` : ''}</span>
+              <span>{APP_DISPLAY_NAME}{hasVersion ? ` ${version.version}` : ''}</span>
             </Flex>
           }
           control={<UpdateSection language={language} needCheckUpdate={version.needCheckUpdate} />}

@@ -14,8 +14,8 @@
 | 类型检查 | `pnpm run check`（`tsc --noEmit`） | 通过，0 error |
 | 单元测试 | `vitest run`（改动相关 8 个套件 + 邻域） | 202/202 通过；另 2 个既有环境性失败（`default.appLog` mock、Windows `/tmp` 路径）与本次无关 |
 | 生产构建 | `pnpm run build` | 通过 |
-| 打包 | `electron-builder --config .builder-local.yml --win --x64 --dir` | 通过，产出 `release/build/win-unpacked/Chatbox.exe`（`.builder-local.yml` 为本地配置，绕过 `beforePack` 依赖校验与缺失的 `custom_win_sign.js`；末段 winCodeSign 符号链接报错不影响产物） |
-| 实机验证 | 上述 `Chatbox.exe` + 全新 profile | 通过：空会话列表、空提供方列表、设置页无账号/订阅/下载入口、MCP 页无内置服务器、联网搜索只剩 Bing 等第三方 |
+| 打包 | `electron-builder --config .builder-local.yml --win --x64 --dir` | 通过，产出 `release/build/win-unpacked/Chatbox Mine.exe`（`.builder-local.yml` 为本地配置，绕过 `beforePack` 依赖校验与缺失的 `custom_win_sign.js`；末段 winCodeSign 符号链接报错不影响产物） |
+| 实机验证 | 上述 `Chatbox Mine.exe` + 全新 profile | 通过：空会话列表、空提供方列表、设置页无账号/订阅/下载入口、MCP 页无内置服务器、联网搜索只剩 Bing 等第三方 |
 | 网络验证 | renderer `performance.getEntriesByType('resource')` | 启动与聊天后外部域名仅 `models.dev`（模型元数据目录），无任何 `*.chatboxai.app` 请求 |
 | 聊天验证 | LM Studio provider 指向本地假模型（`.screenshots/fake-llm.cjs`，127.0.0.1:8899） | 通过：请求 → 流式回复正常渲染，说明移除官方后端后对话链路完好 |
 
@@ -71,6 +71,12 @@
 - `app-updater.ts` 已无任何官方域名；`main.ts` 仍按策略实例化，但 check 为空操作，`install-update` IPC 保留。
 - `ReportContent` 弹窗、Copilot 市场（`routes/copilots/**` 等 16 文件）、Vibedrop 发布链路（`packages/vibedrop*.ts`、`modals/VibedropPublish.tsx`、内置 skill `vibedrop`）全部删除；GitHub Copilot provider 保留。
 
+### P6 去品牌化（图标与名称，已完成）
+
+- 官方图标全部替换为自绘的「气泡 + M」标记：`resources/icon-{only,foreground,background,sculpted,flat-gradient}`、`resources/splash{,-dark}.png`、`assets/icon.{png,ico,icns}`、`assets/iconTemplate*.png`、`src/renderer/static/icon.png`、`doc/statics/icon.png`；SVG 源与生成脚本在 `.screenshots/brand/`（`icon-tile.svg`、`tray.svg`、`build.cjs` 等，本地辅助目录已 gitignore）。
+- 名称统一为 `Chatbox Mine`：新增 `src/shared/constants/app.ts` 的 `APP_DISPLAY_NAME`，关于页、设置-关于、标题栏、`index.html` 标题均改用；`electron-builder.yml` 的 `productName` 与 `appId`（`com.chatbox.mine`）同步，并删除官方 S3 发布源。
+- README（英文与 `doc/README-CN.md`）顶部加非官方分支声明，说明改动与上游无关联；`GITHUB_RELEASES_URL` 指向 `mineextremely/chatbox`。
+- Android 图标/启动图由 `pnpm run mobile:assets` 从新素材重新生成（74 个资源）。
 ## 3. 剩余工作
 
 ### 行为变化与待决策

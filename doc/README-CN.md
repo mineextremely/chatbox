@@ -5,6 +5,8 @@
 
 这里是 Chatbox 社区版的代码仓库，以 GPLv3 许可证开源。
 
+> **非官方分支。** 本仓库是 Chatbox 社区版的修改分支，移除了官方账号、授权与云服务集成，并以「Chatbox Mine」的名称和自有图标发布；与 Chatbox AI 无关联，也未获其背书。
+
 [Chatbox 再次开源！](https://github.com/chatboxai/chatbox/issues/2266)
 
 我们定期从专业版仓库同步代码到这个仓库，反之亦然。

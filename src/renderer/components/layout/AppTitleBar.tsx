@@ -1,5 +1,6 @@
 import { Box, Flex, Image, Text } from '@mantine/core'
 import { TestId } from '@shared/automation/testids'
+import { APP_DISPLAY_NAME } from '@shared/constants/app'
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react'
 import { useNavigate } from '@tanstack/react-router'
 import { atom, useAtomValue, useSetAtom } from 'jotai'
@@ -76,7 +77,7 @@ export function AppTitleBar() {
           >
             <Image src={icon} w={18} h={18} />
             <Text span fz={14} fw={600} lh="20px" c="chatbox-primary" truncate>
-              Chatbox
+              {APP_DISPLAY_NAME}
             </Text>
           </Flex>
         )}

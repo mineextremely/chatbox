@@ -29,6 +29,7 @@ import { getLogger } from '@/lib/utils'
 import { getFileMutationDisplayStats } from '@/packages/model-calls/toolsets/file-mutation-stats'
 import { pulsePendingActionBar, revealPausedStep, usePendingActionBarPulseToken } from '@/stores/approvalAttentionStore'
 import * as toastActions from '@/stores/toastActions'
+import { uiStore } from '@/stores/uiStore'
 import { FileEditPreview } from './FileEditPreview'
 import {
   INPUT_PAYLOAD_MAX_HEIGHT,
@@ -617,7 +618,18 @@ const PendingActionBarContent: FC<PendingActionContentProps> = ({ sessionId, mes
           }
           progressKey={episode.done}
           countdown={hasCountdown ? { remainingMs: countdownRemainingMs, paused: isExplanationExpanded } : null}
-          onView={() => void revealPausedStep(sessionId, current.messageId, current.toolCallId)}
+          onView={() => {
+            const panel = uiStore.getState().sessionPanels[sessionId]
+            if (
+              panel?.open &&
+              panel.tab === 'web' &&
+              panel.browserFullscreen &&
+              (panel.fullscreenChatDock ?? 'input') === 'input'
+            ) {
+              uiStore.getState().setFullscreenChatDock(sessionId, 'panel')
+            }
+            void revealPausedStep(sessionId, current.messageId, current.toolCallId)
+          }}
         />
         {current.kind === 'approval' ? (
           <ApprovalBody

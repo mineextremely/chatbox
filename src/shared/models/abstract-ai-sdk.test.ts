@@ -3,7 +3,7 @@ import { jsonSchema, type ModelMessage, type PrepareStepFunction, type Provider,
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ModelDependencies } from '../types/adapters'
 import AbstractAISDKModel, { isRetryableStatusError } from './abstract-ai-sdk'
-import { ApiError, MidStreamApiError } from './errors'
+import { ApiError, IncompleteGenerationError, MidStreamApiError } from './errors'
 import type { CallChatCompletionOptions, CallSettings } from './types'
 
 const aiMocks = vi.hoisted(() => ({
@@ -284,6 +284,36 @@ describe('AbstractAISDKModel completed response normalization', () => {
       contentParts: [{ type: 'text', text: 'Recovered answer' }],
       tokenCount: 20,
       tokensUsed: 30,
+    })
+  })
+})
+
+describe('AbstractAISDKModel chat finish reasons', () => {
+  function mockFinish(finishReason: string): void {
+    aiMocks.streamText.mockReturnValue({
+      stream: (function* () {
+        yield { type: 'text-delta', text: 'Only the first half' }
+      })(),
+      totalUsage: Promise.resolve({ inputTokens: 1, outputTokens: 1, totalTokens: 2 }),
+      finishReason: Promise.resolve(finishReason),
+    })
+  }
+
+  it.each(['content-filter', 'error'] as const)('rejects a reply that ended with %s', async (finishReason) => {
+    mockFinish(finishReason)
+
+    const result = createModel().chat([], {})
+
+    await expect(result).rejects.toBeInstanceOf(IncompleteGenerationError)
+    await expect(result).rejects.toMatchObject({ finishReason })
+  })
+
+  it.each(['stop', 'length'])('returns a reply that ended with %s', async (finishReason) => {
+    mockFinish(finishReason)
+
+    await expect(createModel().chat([], {})).resolves.toMatchObject({
+      contentParts: [{ type: 'text', text: 'Only the first half' }],
+      finishReason,
     })
   })
 })

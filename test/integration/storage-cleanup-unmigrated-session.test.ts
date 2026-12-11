@@ -45,8 +45,8 @@ vi.mock('@/app/renderer-application', () => ({
   get sessionRepository() {
     return state.repository
   },
+  getMetaStorage: async () => state.meta,
 }))
-vi.mock('@/stores/sessionHelpers', () => ({ getMetaStorage: async () => state.meta }))
 vi.mock('@/stores/settingsStore', () => ({ settingsStore: { getState: () => ({ getSettings: () => ({}) }) } }))
 
 import { CurrentSessionRepository } from '@/adapters/CurrentSessionRepository'

@@ -17,6 +17,17 @@ const INTERRUPTED = 'Image generation was interrupted. Resume the existing task 
 const UNSAVED_TASK =
   'An image task was submitted but could not be saved. Resume the existing task before generating again.'
 
+/**
+ * Whether polling the record's existing provider task can still deliver its result. A failed
+ * record that kept its task ID is resumable (interrupted, unsaved, polling or saving errors) unless
+ * the provider itself reported the task finished, in which case polling only returns the same
+ * failure and the record is retried instead. Records saved before `taskFinished` existed stay
+ * resumable; resuming them re-polls once and records the finished state.
+ */
+export function canResumeImageGeneration(record: Pick<ImageGeneration, 'status' | 'taskId' | 'taskFinished'>) {
+  return record.status === 'error' && Boolean(record.taskId) && !record.taskFinished
+}
+
 interface Attempt {
   recordId: string
   controller: AbortController
@@ -64,6 +75,7 @@ function terminalUpdate(result: ImageGenerationTaskResponse, expected: number): 
       : undefined,
     errorCode: isError ? failed?.error_code : undefined,
     errorItemUuid: isError ? failed?.uuid : undefined,
+    taskFinished: true,
   }
 }
 
@@ -289,7 +301,10 @@ export class ImageGenerationService {
     return {
       recordId: record.id,
       startedAt: record.createdAt,
-      monitoring: { mode: 'direct' },
+      monitoring:
+        record.model.provider === 'chatbox-ai'
+          ? { mode: 'polling', intervalMs: this.options.pollIntervalMs ?? IMAGE_GENERATION_POLL_INTERVAL_MS }
+          : { mode: 'direct' },
       completion: settled,
     }
   }
@@ -301,7 +316,12 @@ export class ImageGenerationService {
       const data = /^(https?:\/\/|data:)/.test(key) ? key : await this.options.resolveReferenceImage(key)
       if (!data)
         throw new Error('A reference image could not be loaded. Remove it and add the image again before generating.')
-      references.push(data)
+      const prepared =
+        params.model.provider === 'chatbox-ai' && this.options.prepareReferenceImage
+          ? await this.options.prepareReferenceImage(data)
+          : data
+      this.assert(attempt)
+      references.push(prepared)
     }
     this.assert(attempt)
     return references
@@ -329,6 +349,30 @@ export class ImageGenerationService {
       await this.options.validateRequest?.(record, attempt.controller.signal)
       this.assert(attempt)
       this.setState(record.id, 'generating')
+      if (record.model.provider === 'chatbox-ai') {
+        this.options.onGenerate?.(record, 'async')
+        const submission = await this.options.asyncClient.submit({
+          model: record.model.modelId,
+          prompt: record.prompt,
+          response_format: 'b64_json',
+          style: record.dalleStyle || 'vivid',
+          aspect_ratio: record.aspectRatio,
+          quantity: record.imageGenerateNum || 1,
+          images: references.length ? references.map((image_url) => ({ image_url })) : undefined,
+        })
+        attempt.taskId = submission.task_id
+        if (!this.deleted.has(record.id)) {
+          this.unpersistedTasks.set(record.id, {
+            ...record,
+            taskId: submission.task_id,
+            status: 'generating',
+          })
+        }
+        // A local stop cannot discard the identity of an already submitted billable task.
+        await this.update(record.id, { taskId: submission.task_id })
+        this.assert(attempt)
+        return await this.monitor(record, attempt)
+      }
       const model = await this.options.createModel(record.model)
       this.assert(attempt)
       this.options.onGenerate?.(record, 'direct')
@@ -511,6 +555,7 @@ export class ImageGenerationService {
         recordId,
         {
           taskId: record.taskId,
+          taskFinished: undefined,
           status: 'generating',
           error: undefined,
           errorCode: undefined,
@@ -541,6 +586,7 @@ export class ImageGenerationService {
         recordId,
         {
           taskId: undefined,
+          taskFinished: undefined,
           status: 'pending',
           error: undefined,
           errorCode: undefined,

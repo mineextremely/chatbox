@@ -40,4 +40,16 @@ describe('projectProviderCatalog', () => {
       selectable: true,
     })
   })
+
+  it('projects models resolved the same way as model creation', () => {
+    const settings = createDefaultSettings()
+    settings.providers = {
+      deepseek: { apiKey: 'key', models: [{ modelId: 'deepseek-reasoner', capabilities: ['tool_use'] }] },
+    }
+
+    const catalog = projectProviderCatalog(settings, 'mobile')
+    const deepseek = catalog.find((provider) => provider.id === 'deepseek')
+
+    expect(deepseek?.models[0]?.capabilities).toEqual(expect.arrayContaining(['tool_use', 'reasoning']))
+  })
 })

@@ -1,7 +1,7 @@
 import { cloneDeep } from 'lodash'
 import { useCallback, useEffect, useState } from 'react'
 import { mcpController } from '@/packages/mcp/controller'
-import type { MCPServerConfig, MCPServerStatus } from '@/packages/mcp/types'
+import type { MCPServerConfig, MCPServerStatus } from '@chatbox/core/mcp'
 import { useSettingsStore } from '@/stores/settingsStore'
 
 export function useMCPServerStatus(id: string) {

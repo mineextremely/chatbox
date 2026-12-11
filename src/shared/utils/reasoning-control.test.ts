@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isDeepSeekReasoningModel } from '../models/utils/deepseek'
+import '../providers/definitions/ollama'
 import { ModelProviderEnum, type ProviderModelInfo } from '../types'
 import {
   getLegacyOpenAICompatibleThinkingType,
@@ -14,6 +15,7 @@ import {
   normalizeOpenAIReasoningOptions,
   resolveReasoningProviderOptions,
   resolveReasoningReplayPolicy,
+  resolveRequestReasoningReplay,
   setReasoningProviderOptionsForModel,
   shouldDisableClaudeThinkingForUnsignedResume,
   shouldPreserveDeepSeekReasoning,
@@ -71,6 +73,19 @@ describe('reasoning-control', () => {
     expect(normalizeOpenAIReasoningOptions(modelId, { reasoningEffort: 'none' })).toBeUndefined()
   })
 
+  it.each(['gpt-6-sol', 'gpt-6-luna', 'gpt-6.1-terra', 'openai/gpt-6-sol', 'gpt-6-luna-2026-09-22'])(
+    'allows disabling reasoning for supported GPT-6 variant %s',
+    (modelId) => {
+      const info = model(modelId, 'openai')
+      const provider = ModelProviderEnum.OpenAI
+      expect(getReasoningControlOptions(provider, info).map((option) => option.level)).toContain('off')
+      const options = getReasoningProviderOptions(provider, info, 'off')
+      expect(options?.openai?.reasoningEffort).toBe('none')
+      expect(normalizeOpenAIReasoningOptions(modelId, options?.openai)).toEqual(options?.openai)
+      expect(getReasoningControlLevel(provider, info, options)).toBe('off')
+    }
+  )
+
   it('disables Astra controls for an incompatible API style', () => {
     expect(getReasoningControlCapabilities('my-proxy', model('gpt-6-astra', 'anthropic'))).toEqual({
       supported: false,
@@ -79,20 +94,28 @@ describe('reasoning-control', () => {
     })
   })
 
-  it.each(['gpt-6', 'gpt-6-astra', 'gpt-6.1', 'gpt-6-mini', 'openai/gpt-6-astra', 'gpt-7', 'GPT-10.2-mini'])(
-    'offers effort controls for GPT generation model %s',
-    (modelId) => {
-      const info = model(modelId, 'openai-responses')
-      expect(getReasoningControlCapabilities(ModelProviderEnum.OpenAIResponses, info).supported).toBe(true)
-      expect(getReasoningControlCapabilities(ModelProviderEnum.OpenRouter, info).supported).toBe(true)
-      expect(
-        getReasoningProviderOptions(ModelProviderEnum.OpenAIResponses, info, 'medium')?.openai?.reasoningEffort
-      ).toBe('medium')
-      expect(
-        getReasoningControlOptions(ModelProviderEnum.OpenAIResponses, info).some((option) => option.level === 'off')
-      ).toBe(false)
-    }
-  )
+  it.each([
+    'gpt-6',
+    'gpt-6-astra',
+    'gpt-6.1',
+    'gpt-6-mini',
+    'gpt-6.1-sol',
+    'gpt-6.2-sol',
+    'gpt-6-sol-pro',
+    'openai/gpt-6-astra',
+    'gpt-7',
+    'GPT-10.2-mini',
+  ])('offers effort controls for GPT generation model %s', (modelId) => {
+    const info = model(modelId, 'openai-responses')
+    expect(getReasoningControlCapabilities(ModelProviderEnum.OpenAIResponses, info).supported).toBe(true)
+    expect(getReasoningControlCapabilities(ModelProviderEnum.OpenRouter, info).supported).toBe(true)
+    expect(
+      getReasoningProviderOptions(ModelProviderEnum.OpenAIResponses, info, 'medium')?.openai?.reasoningEffort
+    ).toBe('medium')
+    expect(
+      getReasoningControlOptions(ModelProviderEnum.OpenAIResponses, info).some((option) => option.level === 'off')
+    ).toBe(false)
+  })
 
   it.each(['gpt-4.1', 'gpt-4o', 'gpt-6-chat-latest', 'openai/gpt-6.1-chat', 'gpt-10-chat', 'gpt-6astra'])(
     'does not infer effort support for %s',
@@ -581,7 +604,12 @@ describe('reasoning-control', () => {
       include: ['reasoning.encrypted_content'],
       forceReasoning: true,
     })
-    expect(getReasoningControlCapabilities(ModelProviderEnum.XAI, model('grok-4')).supported).toBe(true)
+    expect(getReasoningControlCapabilities(ModelProviderEnum.XAI, model('grok-4')).supported).toBe(false)
+    expect(getReasoningControlCapabilities(ModelProviderEnum.XAI, model('grok-4-0709')).supported).toBe(false)
+    expect(getReasoningControlCapabilities(ModelProviderEnum.OpenRouter, model('x-ai/grok-4'))).toEqual({
+      supported: true,
+      kind: 'openrouter-reasoning',
+    })
     expect(getReasoningControlCapabilities(ModelProviderEnum.XAI, model('grok-4-fast')).supported).toBe(true)
     expect(getReasoningControlCapabilities(ModelProviderEnum.XAI, model('grok-4-1-fast')).supported).toBe(true)
     expect(getReasoningControlCapabilities(ModelProviderEnum.XAI, model('grok-4-1-fast-non-reasoning')).supported).toBe(
@@ -1182,6 +1210,70 @@ describe('reasoning-control', () => {
           'claude-haiku-4-5'
         )
       ).toBe(false)
+    })
+  })
+
+  describe('resolveRequestReasoningReplay', () => {
+    const unsignedResume = {
+      role: 'assistant',
+      contentParts: [
+        { type: 'reasoning' as const, text: 'unsigned plan' },
+        { type: 'tool-call' as const, toolCallId: 't1', toolName: 'run_code', args: {}, state: 'result' as const },
+      ],
+    }
+    const freshTurn = { role: 'user', contentParts: [{ type: 'text' as const, text: 'new question' }] }
+
+    it('turns Claude thinking off and drops replay for an unsigned Anthropic resume', () => {
+      const providerOptions = { claude: { thinking: { type: 'enabled' as const, budgetTokens: 4096 } } }
+      expect(
+        resolveRequestReasoningReplay({
+          provider: ModelProviderEnum.Claude,
+          model: { ...model('claude-haiku-4-5', 'anthropic'), reasoningReplaySource: 'source-a' },
+          lastPromptMessage: unsignedResume,
+          providerOptions,
+        })
+      ).toEqual({
+        conversion: {
+          preserveReasoning: false,
+          signedReasoningOnly: true,
+          replayNamespaces: ['anthropic'],
+          reasoningReplaySource: 'source-a',
+        },
+        providerOptions: { claude: { thinking: { type: 'disabled' } } },
+      })
+      expect(providerOptions.claude.thinking).toEqual({ type: 'enabled', budgetTokens: 4096 })
+    })
+
+    it('keeps the route policy and provider options on a fresh Anthropic turn', () => {
+      const providerOptions = { claude: { thinking: { type: 'enabled' as const, budgetTokens: 4096 } } }
+      const replay = resolveRequestReasoningReplay({
+        provider: ModelProviderEnum.Claude,
+        model: model('claude-haiku-4-5', 'anthropic'),
+        lastPromptMessage: freshTurn,
+        providerOptions,
+      })
+      expect(replay.conversion).toEqual(
+        resolveReasoningReplayPolicy(ModelProviderEnum.Claude, model('claude-haiku-4-5', 'anthropic'))
+      )
+      expect(replay.providerOptions).toBe(providerOptions)
+    })
+
+    it.each([
+      [ModelProviderEnum.OpenAIResponses, model('gpt-5.1', 'openai-responses')],
+      [ModelProviderEnum.DeepSeek, model('deepseek-reasoner', 'openai')],
+      [ModelProviderEnum.Ollama, model('qwen3.5:9b', 'openai')],
+    ] as const)('applies the %s route policy unchanged when resuming a tool exchange', (provider, routeModel) => {
+      const replay = resolveRequestReasoningReplay({
+        provider,
+        model: routeModel,
+        lastPromptMessage: unsignedResume,
+        providerOptions: undefined,
+      })
+      expect(replay).toEqual({
+        conversion: resolveReasoningReplayPolicy(provider, routeModel),
+        providerOptions: undefined,
+      })
+      expect(replay.conversion.preserveReasoning).toBe('all-turns')
     })
   })
 })

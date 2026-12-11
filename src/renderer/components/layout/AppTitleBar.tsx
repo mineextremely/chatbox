@@ -2,7 +2,6 @@ import { Box, Flex, Image, Text } from '@mantine/core'
 import { TestId } from '@shared/automation/testids'
 import { APP_DISPLAY_NAME } from '@shared/constants/app'
 import { IconLayoutSidebarLeftCollapse, IconLayoutSidebarLeftExpand } from '@tabler/icons-react'
-import { useNavigate } from '@tanstack/react-router'
 import { atom, useAtomValue, useSetAtom } from 'jotai'
 import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
@@ -11,6 +10,7 @@ import { AppTooltip as Tooltip } from '@/components/ui/tooltip'
 import { FORCE_ENABLE_DEV_PAGES } from '@/dev/devToolsConfig'
 import useNeedRoomForWinControls from '@/hooks/useNeedRoomForWinControls'
 import { useIsSmallScreen, useSidebarWidth } from '@/hooks/useScreenChange'
+import { navigateToSettings } from '@/modals/settings-navigation'
 import platform from '@/platform'
 import icon from '@/static/icon.png'
 import { useUIStore } from '@/stores/uiStore'
@@ -42,7 +42,6 @@ export function useAppTitleBarHeight() {
  */
 export function AppTitleBar() {
   const { t } = useTranslation()
-  const navigate = useNavigate()
   const height = useAppTitleBarHeight()
   const showSidebar = useUIStore((s) => s.showSidebar)
   const setShowSidebar = useUIStore((s) => s.setShowSidebar)
@@ -68,13 +67,7 @@ export function AppTitleBar() {
         className="flex-none box-border"
       >
         {showSidebar && (
-          <Flex
-            align="center"
-            gap="xs"
-            miw={0}
-            className="controls cursor-pointer"
-            onClick={() => navigate({ to: '/about' })}
-          >
+          <Flex align="center" gap="xs" miw={0} className="controls cursor-pointer" onClick={openAboutSettings}>
             <Image src={icon} w={18} h={18} />
             <Text span fz={14} fw={600} lh="20px" c="chatbox-primary" truncate>
               {APP_DISPLAY_NAME}
@@ -108,4 +101,8 @@ export function AppTitleBar() {
 export function TitleBarContent({ children }: { children: ReactNode }) {
   const slot = useAtomValue(titleBarSlotAtom)
   return slot ? createPortal(children, slot) : null
+}
+
+function openAboutSettings() {
+  navigateToSettings('/about')
 }

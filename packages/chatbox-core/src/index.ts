@@ -82,12 +82,15 @@ export {
   type CompactionSessionPort,
   type CompactionSummaryPort,
   compactionFailureError,
+  describeCompactionFailure,
   findLastCompactionBoundaryMessage,
   type GenerationCompactionRequest,
+  createSummaryModel,
   generateCompactionSummaryWithModel,
   getRequestOverheadBeyond,
   isAutoCompactionEnabled,
   type RequestOverheadTokens,
+  summaryRequestFits,
 } from './application/context'
 export {
   COPILOT_PREFERENCES_STORAGE_KEY,

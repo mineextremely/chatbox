@@ -7,6 +7,7 @@ import { ModelProviderEnum } from '../types'
 import {
   canDisableGoogleThinking,
   type GoogleThinkingLevel,
+  getGoogleOpenAIReasoningEfforts,
   getGoogleThinkingMode,
   getSupportedGoogleThinkingLevels,
 } from './google-thinking'
@@ -151,9 +152,12 @@ const GPT_NON_REASONING_CHAT_MODELS = [/(?:^|\/)gpt-\d+[\w.-]*[.-]chat(?:[.-]|$)
 // o1-preview and o1-mini predate the reasoning_effort parameter — the API rejects it
 // for them entirely, so they must not get effort controls at all.
 const OPENAI_NO_EFFORT_PARAM_MODELS = [/(?:^|\/)o1-(?:preview|mini)(?:[.-]|$)/i]
-// gpt-5.1 and later accept reasoning_effort: 'none'; the original gpt-5 only goes
-// down to 'minimal'. Match any dotted gpt-5.x so future versions default to 'none'.
-const OPENAI_NONE_EFFORT_MODELS = [/(?:^|\/)gpt-5\.[1-9]\d*(?:[.-]|$)/i]
+/** GPT-6 variants with documented support for reasoning_effort: none. */
+const GPT6_NONE_EFFORT_MODELS = [
+  /(?:^|\/)gpt-6-(?:sol|luna)(?:-\d{4}-\d{2}-\d{2})?$/i,
+  /(?:^|\/)gpt-6\.1-terra(?:-\d{4}-\d{2}-\d{2})?$/i,
+]
+const OPENAI_NONE_EFFORT_MODELS = [/(?:^|\/)gpt-5\.[1-9]\d*(?:[.-]|$)/i, ...GPT6_NONE_EFFORT_MODELS]
 const CLAUDE_EFFORT_MODELS = [/(?:^|\/)claude-opus-4-5(?:[.-]|$)/i]
 const CLAUDE_ADAPTIVE_EFFORT_MODELS = [/(?:^|\/)claude-opus-4-(?:7|8)(?:[.-]|$)/i, /(?:^|\/)claude-opus-5(?:[.-]|$)/i]
 const CLAUDE_BUDGET_MODELS = [
@@ -169,6 +173,8 @@ const GROK_REASONING_EFFORT_MODELS = [
   /(?:^|\/)grok-4-fast(?:-reasoning)?(?:-latest)?$/i,
   /(?:^|\/)grok-4-1-fast(?:-reasoning)?(?:-latest)?$/i,
 ]
+// The xAI API rejects reasoning_effort for the original grok-4; OpenRouter maps its own reasoning options.
+const XAI_NO_EFFORT_PARAM_MODELS = [/(?:^|\/)grok-4(?:-latest|-0709)?$/i]
 
 function matchesAny(modelId: string, patterns: RegExp[]): boolean {
   return patterns.some((pattern) => pattern.test(modelId))
@@ -201,9 +207,14 @@ function getGptMajorVersion(modelId: string): number {
 }
 
 function supportsOpenAIThinkingDisable(modelId: string): boolean {
+  const geminiEfforts = getGoogleOpenAIReasoningEfforts(modelId)
+  if (geminiEfforts.length > 0) return geminiEfforts.includes('none')
   // New GPT generations inherit effort controls, but an accepted off value must be
   // established separately before offering minimal/none in the UI or request options.
-  return getGptMajorVersion(modelId) <= 5 && !matchesAny(modelId, OPENAI_NO_DISABLE_MODELS)
+  return (
+    (getGptMajorVersion(modelId) <= 5 || matchesAny(modelId, GPT6_NONE_EFFORT_MODELS)) &&
+    !matchesAny(modelId, OPENAI_NO_DISABLE_MODELS)
+  )
 }
 
 function isGptEffortModel(modelId: string): boolean {
@@ -261,6 +272,8 @@ export function normalizeClaudeReasoningOptions(
  * reject the minimal/none off values.
  */
 export function isOpenAIReasoningEffortSupported(modelId: string, effort: string): boolean {
+  const geminiEfforts = getGoogleOpenAIReasoningEfforts(modelId)
+  if (geminiEfforts.length > 0) return geminiEfforts.some((supported) => supported === effort)
   // 'max' is a DeepSeek-only effort; OpenAI models reject it. The DeepSeek
   // Responses path branches off before this check, so it is never affected.
   if (effort === 'max') return false
@@ -553,6 +566,54 @@ export function shouldDisableClaudeThinkingForUnsignedResume(
   return !turnStartsWithSignedThinking(parts)
 }
 
+export interface RequestReasoningReplay {
+  /** Replay options for `convertToModelMessages`. */
+  conversion: ReasoningReplayPolicy
+  /** The request's provider options with any replay-driven override applied. */
+  providerOptions: ProviderOptions | undefined
+}
+
+/**
+ * Request-level reasoning replay for every multi-turn generation path. Combines
+ * the route's replay policy with the Anthropic unsigned-resume rule: when the
+ * resumed turn cannot open with signed thinking, the request turns thinking off
+ * and carries no reasoning history at all.
+ */
+export function resolveRequestReasoningReplay(input: {
+  provider: ModelProvider | undefined
+  model: Pick<ProviderModelInfo, 'modelId' | 'apiStyle'> & { reasoningReplaySource?: string }
+  /**
+   * Last surface prompt message, before synthetic trailing additions such as
+   * time reminders: only a request that resumes an assistant tool exchange is
+   * subject to the Anthropic turn-start rule.
+   */
+  lastPromptMessage: { role: string; contentParts?: MessageContentParts } | undefined
+  providerOptions?: ProviderOptions
+}): RequestReasoningReplay {
+  const { model, providerOptions } = input
+  const policy = resolveReasoningReplayPolicy(
+    input.provider,
+    { modelId: model.modelId, apiStyle: model.apiStyle },
+    model.reasoningReplaySource
+  )
+  const disableClaudeThinking = shouldDisableClaudeThinkingForUnsignedResume(
+    input.lastPromptMessage,
+    // Keyed on the route, not on "signed replay is on": OpenAI Responses also
+    // replays signed metadata but has no turn-start rule, and degrading it here
+    // would drop the encrypted reasoning items this request exists to replay.
+    policy.replayNamespaces.includes('anthropic'),
+    model.modelId
+  )
+  if (!disableClaudeThinking) return { conversion: policy, providerOptions }
+  return {
+    conversion: { ...policy, preserveReasoning: false },
+    providerOptions: {
+      ...providerOptions,
+      claude: { ...providerOptions?.claude, thinking: { type: 'disabled' } },
+    },
+  }
+}
+
 function isWireVisibleToolCall(part: MessageContentParts[number]): boolean {
   return part.type === 'tool-call' && part.state !== 'call' && part.state !== 'paused'
 }
@@ -617,6 +678,9 @@ export function getReasoningControlCapabilities(
     if (mode === 'budget') return { supported: true, kind: 'budget' }
     if (mode === 'level') return { supported: true, kind: 'level' }
   }
+  if (effectiveProvider === ModelProviderEnum.OpenAI && getGoogleOpenAIReasoningEfforts(modelId).length > 0) {
+    return { supported: true, kind: 'openai-effort' }
+  }
   if (effectiveProvider === ModelProviderEnum.DeepSeek && isDeepSeekThinkingModel(model)) {
     return { supported: true, kind: isDeepSeekReasoningEffortModel(modelId) ? 'deepseek-effort' : 'toggle' }
   }
@@ -632,7 +696,11 @@ export function getReasoningControlCapabilities(
   ) {
     return { supported: true, kind: 'budget' }
   }
-  if (effectiveProvider === ModelProviderEnum.XAI && matchesAny(modelId, GROK_REASONING_EFFORT_MODELS)) {
+  if (
+    effectiveProvider === ModelProviderEnum.XAI &&
+    matchesAny(modelId, GROK_REASONING_EFFORT_MODELS) &&
+    !matchesAny(modelId, XAI_NO_EFFORT_PARAM_MODELS)
+  ) {
     return { supported: true, kind: 'xai-effort' }
   }
   if (effectiveProvider === ModelProviderEnum.OpenRouter && isOpenRouterReasoningModel(model)) {
@@ -659,7 +727,10 @@ function getApiStyleDisabledReason(
   }
 
   if (getGoogleThinkingMode(modelId) !== 'none') {
-    if (effectiveProvider !== ModelProviderEnum.Gemini) {
+    if (
+      effectiveProvider !== ModelProviderEnum.Gemini &&
+      !(effectiveProvider === ModelProviderEnum.OpenAI && getGoogleOpenAIReasoningEfforts(modelId).length > 0)
+    ) {
       return 'requires-google-api-style'
     }
   }
@@ -742,6 +813,8 @@ function deriveReasoningControlLevel(
   }
   if (isOpenAIStyleEffectiveProvider(effectiveProvider)) {
     const effort = providerOptions?.openai?.reasoningEffort
+    if (effort && !isOpenAIReasoningEffortSupported(model?.modelId || '', effort)) return 'default'
+    if (effort === 'minimal' && getGoogleOpenAIReasoningEfforts(model?.modelId || '').length > 0) return 'low'
     return normalizeEffortToLevel(effort)
   }
   if (effectiveProvider === ModelProviderEnum.XAI) {
@@ -799,6 +872,20 @@ export function getReasoningControlOptions(
     ? [{ level: 'off', label: 'off' }]
     : []
 
+  const geminiEfforts =
+    getEffectiveProvider(provider, model) === ModelProviderEnum.OpenAI
+      ? getGoogleOpenAIReasoningEfforts(model?.modelId || '')
+      : []
+  if (geminiEfforts.length > 0) {
+    return [
+      { level: 'default', label: 'default' },
+      ...offOption,
+      ...(['low', 'medium', 'high'] as const)
+        .filter((level) => geminiEfforts.includes(level))
+        .map((level) => ({ level, label: level })),
+    ]
+  }
+
   if (capabilities.kind === 'toggle') {
     return [{ level: 'default', label: 'default' }, ...offOption, { level: 'high', label: 'on' }]
   }
@@ -822,18 +909,24 @@ export function getReasoningProviderOptions(
   if (!capabilities.supported) return previous
 
   const effectiveProvider = getEffectiveProvider(provider, model)
+  const geminiEfforts =
+    effectiveProvider === ModelProviderEnum.OpenAI ? getGoogleOpenAIReasoningEfforts(model?.modelId || '') : []
 
   // 'default' means "send no reasoning parameters": drop every reasoning namespace so the
   // provider's server-side default applies. Also the fallback for 'off' on models whose
   // thinking cannot be explicitly disabled.
   if (
     level === 'default' ||
-    (level === 'off' && !supportsExplicitDisable(capabilities.kind, effectiveProvider, model?.modelId || ''))
+    (level === 'off' && !supportsExplicitDisable(capabilities.kind, effectiveProvider, model?.modelId || '')) ||
+    (geminiEfforts.length > 0 && level !== 'off' && !geminiEfforts.some((effort) => effort === level))
   ) {
     return stripReasoningProviderOptions(previous)
   }
 
-  const next: ProviderOptions = { ...(previous || {}) }
+  const next: ProviderOptions =
+    getGoogleOpenAIReasoningEfforts(model?.modelId || '').length > 0
+      ? { ...(stripReasoningProviderOptions(previous) || {}) }
+      : { ...(previous || {}) }
 
   if (level === 'off') {
     if (effectiveProvider === ModelProviderEnum.Claude) {
@@ -843,7 +936,7 @@ export function getReasoningProviderOptions(
     } else if (isOpenAIStyleEffectiveProvider(effectiveProvider)) {
       next.openai = {
         reasoningEffort: getOpenAIReasoningEffort(model?.modelId || '', level),
-        forceReasoning: true,
+        ...(geminiEfforts.length === 0 ? { forceReasoning: true } : {}),
       }
     } else if (effectiveProvider === ModelProviderEnum.XAI) {
       next.openai = { reasoningEffort: 'none', forceReasoning: true }
@@ -975,6 +1068,10 @@ export function getOpenAIReasoningEffort(
   modelId: string,
   level: Exclude<ReasoningControlLevel, 'default'>
 ): NonNullable<ProviderOptions['openai']>['reasoningEffort'] {
+  const geminiEfforts = getGoogleOpenAIReasoningEfforts(modelId)
+  if (geminiEfforts.length > 0) {
+    return geminiEfforts.find((effort) => effort === (level === 'off' ? 'none' : level))
+  }
   if (level === 'off') {
     return matchesAny(modelId, OPENAI_NONE_EFFORT_MODELS) ? 'none' : 'minimal'
   }

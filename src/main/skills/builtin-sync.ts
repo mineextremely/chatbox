@@ -10,6 +10,14 @@ import { isValidSkillName } from './validation'
 
 const log = getLogger('skills:builtin-sync')
 
+// TODO(chatbox-ai-removal): the only remaining official-host call in the main process.
+// It is triggered by the user-initiated "sync builtin skills" action, never at startup.
+// Replace with a neutral/self-hosted manifest source or drop the remote sync entirely.
+function getApiOrigin(): string {
+  if (process.env.USE_LOCAL_API) return 'http://localhost:8002'
+  return 'https://api.chatboxai.app'
+}
+
 const MANIFEST_FILE = 'manifest.json'
 const FETCH_TIMEOUT_MS = 10_000
 
@@ -97,13 +105,6 @@ function hashSkillContent(body: string, files: RemoteSkillFile[] = []): string {
     .createHash('sha256')
     .update(JSON.stringify({ body: body.trim(), files: normalized }))
     .digest('hex')
-}
-
-function getApiOrigin(): string {
-  if (process.env.USE_LOCAL_API) {
-    return 'http://localhost:8002'
-  }
-  return 'https://api.chatboxai.app'
 }
 
 function readManifest(): SnapshotManifest {

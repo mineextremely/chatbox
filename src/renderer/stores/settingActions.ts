@@ -58,10 +58,6 @@ export function getRemoteConfig() {
   return store.get(atoms.remoteConfigAtom)
 }
 
-export function getAutoGenerateTitle() {
-  return settingsStore.getState().autoGenerateTitle
-}
-
 export function getExtensionSettings() {
   return settingsStore.getState().extension
 }

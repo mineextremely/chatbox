@@ -1,4 +1,5 @@
 import type { OAuthCredentials } from '../oauth/types'
+import type { PlatformType } from '../platform'
 
 /** Minimal cross-host shape used when a signal is only forwarded or inspected. */
 export interface AbortSignalLike {
@@ -41,5 +42,5 @@ export interface ModelDependencies {
   getRemoteConfig(): any
   oauth?: OAuthAdapter
   /** Current platform type, used for OAuth auth resolution */
-  platformType?: 'desktop' | 'web' | 'mobile'
+  platformType?: PlatformType
 }

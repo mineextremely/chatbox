@@ -79,11 +79,7 @@ export async function prepareCapacitorWorkMode(
   memory: BasicGenerationToolPreparation
 ) {
   throwIfWorkAborted(request.signal)
-  await capacitorWorkspace.seed(
-    request.session.id,
-    request.messages.slice(0, request.targetMessageIndex),
-    currentBlobStorage
-  )
+  const unplaced = await capacitorWorkMode.seedForGeneration(request, currentBlobStorage)
   throwIfWorkAborted(request.signal)
   const mcp = await prepareMobileMCPTools({
     enabled: true,
@@ -108,7 +104,7 @@ export async function prepareCapacitorWorkMode(
     prepareTools: async () => ({
       ...memory,
       tools,
-      instructions: `${memory.instructions ?? ''}${WORK_INSTRUCTIONS}${mcp.unavailable.length ? '\nSome enabled MCP services are unavailable. Do not claim to have used their tools.' : ''}`,
+      instructions: `${memory.instructions ?? ''}${WORK_INSTRUCTIONS}${unplaced}${mcp.instructions}${mcp.unavailable.length ? '\nSome enabled MCP services are unavailable. Do not claim to have used their tools.' : ''}`,
     }),
   }).prepare(request)
   return {

@@ -1,4 +1,5 @@
-import { isRetryableToolCallStep } from '@chatbox/core/generation'
+import { findLastRetryableToolCallPart } from '@chatbox/core/generation'
+import type { MessageRemovalScope } from '@chatbox/core/ports'
 import {
   getSessionActionGate,
   IDLE_SESSION_LOCK_STATE,
@@ -20,8 +21,15 @@ import NiceModal from '@ebay/nice-modal-react'
 import { ActionIcon, type ActionIconProps, Anchor, Button, Flex, Loader, Modal, Stack, Text } from '@mantine/core'
 import { Box, Grid, useTheme } from '@mui/material'
 import { AutomationStateAttr, TestId } from '@shared/automation/testids'
+import { getAcceptedImageBackgroundTaskResult } from '@shared/image-background-task-result'
 import { getProviderDisplayName } from '@shared/providers'
-import type { Message, MessageBackgroundTask, MessageTextPart, MessageToolCallPart, SessionType } from '@shared/types'
+import type {
+  Message,
+  MessageBackgroundTask,
+  MessageTextPart,
+  MessageToolCallPart,
+  SessionType,
+} from '@shared/types'
 import { getMessageText } from '@shared/utils/message'
 import {
   IconArrowDown,
@@ -55,8 +63,8 @@ import { useMessageGenerationStop } from '@/hooks/useGenerationStop'
 import { useIsSmallScreen } from '@/hooks/useScreenChange'
 import { formatElapsedTime } from '@/hooks/useThinkingTimer'
 import { cn } from '@/lib/utils'
+import type { DeleteMessageScopeResult } from '@/modals/DeleteMessageScope'
 import { navigateToSettings } from '@/modals/settings-navigation'
-import { getAcceptedImageBackgroundTaskResult } from '@/packages/chatbox-cli/background-task-result'
 import { copyToClipboard } from '@/packages/navigator'
 import { countWord } from '@/packages/word-count'
 import { lockSessionAgentMode, setSessionAgentMode } from '@/stores/session/agent-mode'
@@ -87,6 +95,7 @@ import { formatMessageTimestamp, getMessageHeader, getMessageHeaderTitle } from 
 import {
   getConversationContentClassName,
   getConversationRowLayout,
+  getForkControlsInset,
   isErrorOnlyMessage,
   isUserMessageOnRight,
 } from './message-layout'
@@ -146,8 +155,11 @@ interface Props {
   sessionPicUrl?: string
   /** Assistant name set for the chat or taken from its copilot; it replaces the provider as the bold name in the header row. */
   assistantName?: string
+  /** Fork controls of the branch this message heads, shown above the message and aligned with its content. */
+  forkSwitcher?: React.ReactNode
   /** The message follows every summary of the active conversation, so it can take a new compaction point. */
   compactHereAvailable?: boolean
+  atForkPoint?: boolean
 }
 
 const BackgroundTaskNotificationUI: FC<{ task: MessageBackgroundTask; className?: string }> = ({ task, className }) => {
@@ -196,7 +208,9 @@ const _Message: FC<Props> = (props) => {
     assistantAvatarKey,
     sessionPicUrl,
     assistantName,
+    forkSwitcher,
     compactHereAvailable = false,
+    atForkPoint = false,
   } = props
 
   const { t } = useTranslation()
@@ -343,18 +357,7 @@ const _Message: FC<Props> = (props) => {
     }
   }, [msg, sessionId])
 
-  const lastStepForRetry = useMemo(() => {
-    for (let index = msg.contentParts.length - 1; index >= 0; index -= 1) {
-      const part = msg.contentParts[index]
-      if (part.type === 'tool-call') {
-        const toolCallPart = part as MessageToolCallPart
-        if (isRetryableToolCallStep(toolCallPart)) {
-          return toolCallPart
-        }
-      }
-    }
-    return undefined
-  }, [msg.contentParts])
+  const lastStepForRetry = useMemo(() => findLastRetryableToolCallPart(msg), [msg])
 
   const handleRetryWholeMessage = useCallback(async () => {
     setRetryChoiceOpened(false)
@@ -415,19 +418,29 @@ const _Message: FC<Props> = (props) => {
       }
     }
 
-  const onDelMsg = useCallback(async () => {
-    const shouldConfirmCacheBreak =
-      confirmCacheBreakingDelete || (await shouldConfirmPromptCacheDelete?.(msg.id, 'message')) === true
-    if (shouldConfirmCacheBreak && !(await confirmPromptCacheBreakingAction('delete-historical-message'))) {
-      return
-    }
-    // Deleting a still-streaming reply must stop it first: the stream writes by
-    // message id and would keep running invisibly after the message is gone.
-    if (msg.generating) {
-      if (!(await handleStop())) return
-    }
-    await removeMessage(sessionId, msg.id)
-  }, [confirmCacheBreakingDelete, handleStop, msg, sessionId, shouldConfirmPromptCacheDelete])
+  const stopStreamingReplyBeforeRemoval = useCallback(
+    async () => !msg.generating || (await handleStop()),
+    [handleStop, msg.generating]
+  )
+
+  const onDelMsg = useCallback(
+    async (scope: MessageRemovalScope = 'message') => {
+      const shouldConfirmCacheBreak =
+        confirmCacheBreakingDelete || (await shouldConfirmPromptCacheDelete?.(msg.id, 'message')) === true
+      if (shouldConfirmCacheBreak && !(await confirmPromptCacheBreakingAction('delete-historical-message'))) {
+        return
+      }
+      if (!(await stopStreamingReplyBeforeRemoval())) return
+      await removeMessage(sessionId, msg.id, scope)
+    },
+    [confirmCacheBreakingDelete, msg.id, sessionId, shouldConfirmPromptCacheDelete, stopStreamingReplyBeforeRemoval]
+  )
+
+  const onDelForkMsg = useCallback(() => {
+    void NiceModal.show<DeleteMessageScopeResult>('delete-message-scope').then((scope) => {
+      if (scope) return onDelMsg(scope)
+    })
+  }, [onDelMsg])
 
   const onEditClick = useCallback(async () => {
     // The UI hides the edit entry for a streaming message, but guard anyway:
@@ -579,10 +592,11 @@ const _Message: FC<Props> = (props) => {
   )
   const showWorkSummary =
     msg.role === 'assistant' && !msg.generating && !awaitingDecision && hasFoldableProcess && workStepCount > 1
+  const workStepLabel = t('{{count}} steps', { count: workStepCount })
   const workSummaryLabel =
     workDurationMs >= 1000
-      ? t('Worked for {{time}}', { time: formatElapsedTime(workDurationMs) })
-      : t('{{count}} steps', { count: workStepCount })
+      ? `${t('Worked for {{time}}', { time: formatElapsedTime(workDurationMs) })} · ${workStepLabel}`
+      : workStepLabel
   const [processCollapsed, setProcessCollapsed] = useProcessTimelineCollapse(props.sessionMode, msg.generating)
 
   // When collapsed, hide the process and show the final answer. The answer can span
@@ -724,14 +738,14 @@ const _Message: FC<Props> = (props) => {
       ...(canDeleteMessage
         ? [
             {
-              doubleCheck: !confirmCacheBreakingDelete,
+              doubleCheck: !atForkPoint && !confirmCacheBreakingDelete,
               text: t('delete'),
               icon: IconTrash,
               color: 'chatbox-error',
               testId: TestId.message.actionDelete,
               confirmTestId: TestId.message.actionDeleteConfirm,
               confirmPanelTestId: TestId.message.deleteConfirmation,
-              onClick: onDelMsg,
+              onClick: atForkPoint ? onDelForkMsg : () => onDelMsg(),
             },
           ]
         : []),
@@ -756,6 +770,8 @@ const _Message: FC<Props> = (props) => {
       canDeleteMessage,
       confirmCacheBreakingDelete,
       compactHereMenuItem,
+      onDelForkMsg,
+      atForkPoint,
     ]
   )
   const [actionMenuOpened, setActionMenuOpened] = useState(false)
@@ -1258,6 +1274,7 @@ const _Message: FC<Props> = (props) => {
 
   if (conversationRole) {
     const isUser = conversationRole === 'user'
+    const forkControlsInset = getForkControlsInset(conversationRole, rowLayout, shouldShowAvatar, messageLayoutValue)
     const avatar = shouldShowAvatar && (
       <Box className="relative shrink-0" title={isUser || isSmallScreen ? undefined : getMessageHeaderTitle(header)}>
         {isUser ? (
@@ -1311,6 +1328,15 @@ const _Message: FC<Props> = (props) => {
           paddingX: '1rem',
         }}
       >
+        {forkSwitcher && (
+          <Box
+            mb="4px"
+            data-fork-switcher
+            style={{ paddingLeft: forkControlsInset.paddingLeft, paddingRight: forkControlsInset.paddingRight }}
+          >
+            <div style={{ maxWidth: forkControlsInset.maxWidth }}>{forkSwitcher}</div>
+          </Box>
+        )}
         <Flex
           justify={isRightAlignedMessage ? 'flex-end' : 'flex-start'}
           align="flex-start"

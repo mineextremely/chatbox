@@ -104,7 +104,9 @@ describe('mobile KV connection ownership', () => {
     const { MobileSQLiteStorage, getOldVersionStorages } = await import('./storages')
     const platform = new MobileSQLiteStorage()
     await platform.setStoreValue('configVersion', 13)
-    const migrationStorage = getOldVersionStorages().find((storage) => storage.getStorageType() === 'MOBILE_SQLITE')
+    const migrationStorage = getOldVersionStorages({ isDesktopLike: false, type: 'mobile' }).find(
+      (storage) => storage.getStorageType() === 'MOBILE_SQLITE'
+    )
     if (!migrationStorage) throw new Error('Missing mobile migration storage')
 
     const [keys, configVersion] = await Promise.all([
@@ -123,7 +125,9 @@ describe('mobile KV connection ownership', () => {
     const { MobileSQLiteStorage, getOldVersionStorages } = await import('./storages')
     const platform = new MobileSQLiteStorage()
     await platform.getAllStoreKeys()
-    const migrationStorage = getOldVersionStorages().find((storage) => storage.getStorageType() === 'MOBILE_SQLITE')
+    const migrationStorage = getOldVersionStorages({ isDesktopLike: false, type: 'mobile' }).find(
+      (storage) => storage.getStorageType() === 'MOBILE_SQLITE'
+    )
     if (!migrationStorage) throw new Error('Missing mobile migration storage')
     const entered = deferred()
     const writing = deferred()

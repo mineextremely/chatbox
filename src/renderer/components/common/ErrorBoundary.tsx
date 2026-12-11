@@ -1,6 +1,6 @@
 import React from 'react'
+import { getRouter } from '@/navigation'
 import { getLogger } from '../../lib/utils'
-import { router } from '../../router'
 
 const log = getLogger('ErrorBoundary')
 
@@ -75,7 +75,7 @@ function DefaultErrorFallback({ error, retry }: DefaultErrorFallbackProps) {
           <button
             onClick={() => {
               retry()
-              router.navigate({ to: '/', replace: true })
+              getRouter().navigate({ to: '/', replace: true })
             }}
             className="w-full bg-gray-500 hover:bg-gray-600 text-white px-4 py-2 rounded-lg transition-colors"
           >

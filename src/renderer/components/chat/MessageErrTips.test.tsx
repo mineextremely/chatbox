@@ -149,7 +149,7 @@ test('truncates a long error message and expands it on demand', () => {
     </MantineProvider>
   )
 
-  expect(screen.getByRole('alert').textContent).toContain('xxx...')
+  expect(screen.getByRole('alert').textContent).toContain('xxx…')
   fireEvent.click(screen.getByRole('button', { name: 'Show more' }))
   expect(screen.getByRole('alert').textContent).toContain(longError)
 })

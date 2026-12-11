@@ -1,9 +1,8 @@
 import NiceModal from '@ebay/nice-modal-react'
-import { ActionIcon, Avatar, Box, Divider, Flex, ScrollArea, Space, Stack, Text } from '@mantine/core'
+import { Box, Stack, Text } from '@mantine/core'
 import {
   type AgentModeEntry,
   createMessage,
-  ModelProviderEnum,
   type Message,
   type SessionHeader,
   type SessionSettings,
@@ -17,9 +16,10 @@ import { z } from 'zod'
 import { rendererApplication } from '@/app/renderer-application'
 import InputBox, { type InputBoxPayload } from '@/components/InputBox/InputBox'
 import HomepageIcon from '@/components/icons/HomepageIcon'
-import { contentColumnContainerClassName, paddedContentColumnClassName } from '@/components/layout/contentColumn'
+import { contentColumnContainerClassName } from '@/components/layout/contentColumn'
 import Page from '@/components/layout/Page'
 import { getForceShowNewUserScenarioCardsFlag } from '@/dev/devToolsFlags'
+import { clearMessageDraft, messageDraftStorageKey } from '@/hooks/useMessageInput'
 import { useIsSmallScreen } from '@/hooks/useScreenChange'
 import { getHasCompletedFirstSuccessfulChat } from '@/stores/firstSuccessfulChat'
 import { lastUsedModelStore } from '@/stores/lastUsedModelStore'
@@ -215,7 +215,7 @@ function Index() {
       }
 
       switchCurrentSession(newSession.id)
-      localStorage.removeItem('new-chat')
+      clearMessageDraft(messageDraftStorageKey(undefined, true))
 
       return newSession
     },

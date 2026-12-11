@@ -1,4 +1,4 @@
-import { validatedToolSchema } from '@shared/validated-tool-schema'
+import { validatedToolSchema } from '@chatbox/core/mcp/schema'
 import { createWebSearchTool } from '@shared/web-search-tool'
 import type { ToolSet } from 'ai'
 import { getParseLinkProvider, webSearchExecutor } from '@/packages/web-search'

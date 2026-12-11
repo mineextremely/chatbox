@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('@shared/models', () => ({
+vi.mock('@shared/providers', () => ({
   getModel: vi.fn().mockReturnValue({
     name: 'test-model',
     modelId: 'test-model-id',
@@ -13,14 +13,16 @@ vi.mock('@shared/models', () => ({
   }),
 }))
 
-vi.mock('@/settings-runtime', () => ({
-  settingsService: {
-    getSettings: () => ({
-      language: 'en',
-      providers: {},
-      theme: 'light',
-    }),
-    updateSettings: vi.fn(),
+vi.mock('@/app/renderer-application', () => ({
+  rendererApplication: {
+    settings: {
+      getSettings: () => ({
+        language: 'en',
+        providers: {},
+        theme: 'light',
+      }),
+      updateSettings: vi.fn(),
+    },
   },
 }))
 
@@ -65,7 +67,7 @@ vi.mock('@/utils/request', () => ({
   },
 }))
 
-import { getModel } from '@shared/models'
+import { getModel } from '@shared/providers'
 import type { SessionSettings } from '@shared/types'
 import { createModel } from '@/adapters'
 import platform from '@/platform'

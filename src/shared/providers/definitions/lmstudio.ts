@@ -18,6 +18,9 @@ export const lmStudioProvider = defineProvider({
         topP: config.settings.topP,
         maxOutputTokens: config.settings.maxTokens,
         stream: config.settings.stream,
+        useProxy:
+          config.dependencies.platformType === 'mobile' ||
+          (config.providerSetting as { useProxy?: boolean } | undefined)?.useProxy,
       },
       config.dependencies
     )

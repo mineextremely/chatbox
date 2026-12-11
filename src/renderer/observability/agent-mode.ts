@@ -1,4 +1,5 @@
 import { getLogger } from '@/lib/utils'
+import { isExpectedGenerationError } from '@shared/models/error-classification'
 
 const log = getLogger('agent-mode')
 
@@ -21,5 +22,6 @@ export interface AgentModeExceptionContext {
 
 /** Log an unexpected agent-mode failure locally (no remote reporting). */
 export function captureAgentModeException(error: unknown, context: AgentModeExceptionContext) {
+  if (isExpectedGenerationError(error)) return
   log.error(`agent-mode/${context.operation} failed`, error)
 }

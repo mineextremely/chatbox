@@ -19,10 +19,10 @@ vi.mock('@chatbox/core/application/session', () => ({
 
 vi.mock('@/adapters/CurrentModelFactory', () => ({ currentModelFactory: {} }))
 vi.mock('@/packages/model-calls/message-utils', () => ({ convertToModelMessages: vi.fn() }))
-vi.mock('@/settings-runtime', () => ({ settingsService: { getSettings: mocks.getSettings } }))
 vi.mock('@/app/renderer-application', () => {
   return {
     rendererApplication: {
+      settings: { getSettings: mocks.getSettings },
       sessions: {},
     },
   }

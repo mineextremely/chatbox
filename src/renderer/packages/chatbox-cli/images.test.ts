@@ -46,9 +46,7 @@ vi.mock('@/platform', () => ({
 vi.mock('@/stores/imageGenerationActions', () => ({
   startImageGeneration: startImageGenerationMock,
   getImageGenerationService: () => ({ getRecord: getImageGenerationByIdMock, getPage: getImageGenerationPageMock }),
-}))
-vi.mock('@/stores/imageGenerationStore', () => ({
-  imageGenerationStore: { getState: () => ({ currentGeneratingId: null }) },
+  getCurrentGeneratingId: () => null,
 }))
 vi.mock('@/stores/settingsStore', () => ({
   settingsStore: {
@@ -245,6 +243,14 @@ describe('Chatbox CLI image commands', () => {
   })
 
   it('binds reference images to approval and forwards them to generation', async () => {
+    getAvailableImageModelsMock.mockResolvedValue([
+      {
+        provider: 'openrouter',
+        modelId: 'seedream',
+        nickname: 'Seedream',
+        capabilities: { inputReferences: { min: 0, max: 2 } },
+      },
+    ])
     const referenceImages = ['picture:uploaded-1', 'https://example.com/reference.png']
     const argv = ['--prompt', 'red fox', '--reference-images', JSON.stringify(referenceImages)]
     requestAppActionApprovalMock.mockRejectedValueOnce(new Error('approval required'))
@@ -340,7 +346,7 @@ describe('Chatbox CLI image commands', () => {
       'image.generate',
       expect.any(String),
       expect.any(String),
-      expect.objectContaining({ provider: 'openai', modelId: 'gpt-image-1' })
+      expect.objectContaining({ provider: 'openai', modelId: 'gemini-3.1-flash-image' })
     )
   })
 
@@ -453,9 +459,7 @@ describe('Chatbox CLI image commands', () => {
         prompt: 'red fox\nProvider: spoof',
         count: 1,
         style: 'vivid',
-        billing: 'chatbox_quota',
-        imageQuota: { remaining: 7, total: 10 },
-        computePointsRemainingRatio: 0.894,
+        billing: 'provider',
       })
     )
     expect(startImageGenerationMock).not.toHaveBeenCalled()

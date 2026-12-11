@@ -6,17 +6,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { render, screen } from '@/test-utils'
 
 const mocks = vi.hoisted(() => ({
-  initialize: vi.fn(),
-  render: vi.fn(),
+  renderAsync: vi.fn(),
 }))
 
-vi.mock('mermaid', () => ({
-  default: {
-    initialize: mocks.initialize,
-    render: mocks.render,
-  },
+vi.mock('pele/lazy', () => ({
+  renderAsync: mocks.renderAsync,
 }))
-
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -48,8 +43,7 @@ import { MessageMermaid } from './Mermaid'
 describe('MessageMermaid', () => {
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    mocks.initialize.mockReset()
-    mocks.render.mockReset()
+    mocks.renderAsync.mockReset()
   })
 
   afterEach(() => {
@@ -58,12 +52,12 @@ describe('MessageMermaid', () => {
 
   test('shows the source and error reason when rendering fails', async () => {
     const source = 'graph TD\nA --> B'
-    mocks.render.mockRejectedValue(new Error('structuredClone is not a function'))
+    mocks.renderAsync.mockRejectedValue(new Error('Parse error on line 2'))
 
-    render(<MessageMermaid source={source} theme="light" />)
+    render(<MessageMermaid source={source} />)
 
-    expect(await screen.findByText('structuredClone is not a function')).toBeTruthy()
+    expect(await screen.findByText('Parse error on line 2')).toBeTruthy()
     expect(document.querySelector('code')?.textContent).toBe(source)
-    expect(mocks.initialize).toHaveBeenCalledWith({ theme: 'default', suppressErrorRendering: true })
+    expect(mocks.renderAsync).toHaveBeenCalledWith(source, expect.objectContaining({ links: false, images: false }))
   })
 })

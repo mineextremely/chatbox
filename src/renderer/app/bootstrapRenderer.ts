@@ -1,16 +1,15 @@
 /// <reference types="vite/client" />
 
 import type { Settings } from '@shared/types'
-import { getDefaultStore } from 'jotai'
 import localforage from 'localforage'
 import i18n from '@/i18n'
 import { getLogger } from '@/lib/utils'
+import { getRouter, getRouteSessionId } from '@/navigation'
 import { sessionStartupRecovery } from '@/packages/session-startup-recovery'
 import platform from '@/platform'
 import { initSessionPresentationBindings } from '@/session-bootstrap'
 import { initSessionAttachmentRagMaintenance } from '@/setup/session_attachment_rag_maintenance'
 import { type SessionMigrationTrickleHandle, startSessionMigrationTrickle } from '@/setup/session-migration-trickle'
-import { currentSessionIdAtom } from '@/stores/atoms/sessionAtoms'
 import { initLastUsedModelStore } from '@/stores/lastUsedModelStore'
 import * as migration from '@/stores/migration'
 import { initOnboardingStore } from '@/stores/onboardingStore'
@@ -18,6 +17,7 @@ import { initRecentDirectoriesStore } from '@/stores/recentDirectoriesStore'
 import { isSessionGenerating } from '@/stores/sessionActivityStore'
 import { initSettingsStore } from '@/stores/settingsStore'
 import { initUpdateListeners } from '@/stores/updateStore'
+import { applyAutomationSeedIfPresent } from './automation-seed'
 import type { RendererApplication } from './createRendererApplication'
 import { sessionRepository } from './renderer-application'
 
@@ -28,7 +28,7 @@ let stopStartupStorageCleanup: (() => void) | null = null
 
 /** Foreground row reads, commands and generation take priority over background migration. */
 function isSessionWorkInFlight(): boolean {
-  const currentSessionId = getDefaultStore().get(currentSessionIdAtom)
+  const currentSessionId = getRouteSessionId()
   return (
     sessionRepository.hasForegroundSessionWork() || (currentSessionId !== null && isSessionGenerating(currentSessionId))
   )
@@ -58,6 +58,7 @@ export async function initializeRenderer(): Promise<void> {
 
 /** Hydrates the application graph and registers post-migration host bindings before React renders. */
 export async function bootstrapRenderer(application: RendererApplication): Promise<Settings> {
+  await applyAutomationSeedIfPresent()
   const [, settings] = await Promise.all([
     application.bootstrap(),
     initSettingsStore(),

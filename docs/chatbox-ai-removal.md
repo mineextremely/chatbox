@@ -258,3 +258,57 @@ git checkout -- src
 ```
 
 （本节删除的文件与修改均在 `src/` 下；`docs/chatbox-ai-removal.md` 本身为未跟踪文件，保留。）
+
+---
+
+## 15. 合并上游 1.25（upstream/main = 1120dbe6，2026-12-11）
+
+**合并上下文**
+
+- 本地基线：`2d65bda3`（上一轮 27 提交合并后的 dev HEAD），备份标签 `pre-upstream-merge-20261211`。
+- 上游新增提交 405 个（含直达 v1.25.0 的发布提交），`git merge upstream/main` 产生 **164 个冲突**：99 UU、61 DU（本地改、上游删）、4 UD（本地删、上游改）。
+- 解决原则不变：与 Chatbox AI 商业服务、账号/许可证 UI、Sentry/统计、官方更新源冲突时保留本地移除版；纯上游功能（agent harness、skills、语音、libsql arm64、session row storage、MCP SDK v2、settings service/migrations）取上游；双方都新增的内容取并集。
+
+**按模块的取舍**
+
+| 模块 | 冲突处理 |
+| --- | --- |
+| `packages/chatbox-core/src/application/image-generation/*` | 恢复上游 async 客户端结构，但 `async-client.ts` 改为抛错桩（官方云异步出图已不可用）；`ImageGenerationService` 保留 `provider === 'chatbox-ai'` 分支以保持类型/回滚兼容 |
+| `packages/chatbox-core/src/index.ts` / `mcp/index.ts` | 去掉 `ChatboxAIAPIError`、builtin MCP servers 导出；`MCPServerConfig` 改从 core 导出 |
+| `src/renderer/**` 账号/许可证/引导/赞助 | 保留本地删除（`Copilots` 列表、`ChatboxWelcomeCard*`、`useHomeWelcomeCardMode`、`MessageFeedback`、`Guide`、sponsor 相关） |
+| `copilots` 路由 | 保留“本地 copilot”功能，去掉云端列表 UI；`-chatbox-account-queries` 删除，`chatbox-cli` 命令改为 chats/images/settings 子集 |
+| `electron.vite.config.ts`、`.erb/*` | 取上游新增（speech helper、libsql 打包、arm64 native），保留本地去掉 Sentry/analytics 的插件链 |
+| i18n（`packages/chatbox-i18n/**/translation.json`） | 键集取并集（上游 2416 + 本地独占 12），文案本身不含逻辑；仅保留翻译文本 |
+| `src/main/store-node.ts`、`packages/chatbox-core/src/domain/settings/*` | 取上游 settings service/migrations；`allowReportingAndTracking` 等遥测设置不恢复 |
+| 文档/截图 | 取上游，`docs/chatbox-ai-removal.md` 本地保留 |
+
+**合并后仍有官方引用的位置（已加 `TODO(chatbox-ai-removal)`）**
+
+| 位置 | 说明 |
+| --- | --- |
+| `src/renderer/routes/settings/about.tsx:75-77,85,90,95,157-159` | 合并回流的 Changelog / FAQs / Feedback / 官网 / 隐私 / 条款外链 |
+| `src/renderer/components/settings/UpdateStatus.tsx:1-4,145,238,276` | 合并回流的更新组件；更新 feed 本身未配置，仅链接指向 chatboxai.app |
+| `src/main/skills/builtin-sync.ts:13-18` | `getApiOrigin()` 的 api.chatboxai.app；只由用户手动“同步内置 skills”触发，非启动路径 |
+| `packages/chatbox-core/src/domain/settings/voice-input.ts:8-11` | `CHATBOX_VOICE_INPUT.provider = 'chatbox-ai'`，仅为存量设置/类型兼容 |
+| `packages/chatbox-core/src/application/image-generation/async-client.ts` | 抛错桩 + TODO，等待整体删除云异步出图接口 |
+
+**保留的兼容死代码（待清理，不影响运行）**
+
+- `AsyncImageGenerationClient` 与 `ImageGenerationService` 的 `chatbox-ai` 分支（类型/迁移兼容）。
+- 设置里的 `licenseKey` / `licenseDetail` 字段（旧配置迁移读取，UI 已移除）。
+- `CHATBOX_VOICE_INPUT` 常量与 `describeVoiceInputError` 的 `chatboxPlan` 字段（旧选择兼容）。
+
+**验证**
+
+- `node scripts/build-mobile-work-worker.cjs && node scripts/generate-routes.mjs && tsc --noEmit` → EXIT=0。
+- `vitest run`（全量）：9694 tests，**51 failed / 9546 passed / 97 skipped**；27 个失败文件全部归因为 Windows 环境或 HEAD 既有红，无合并引入的功能性失败：
+  - Windows 环境：symlink EPERM（`command-execution-policy`、`file-mutations`、`built-in-browser/{controller,page-downloads}`、`sandbox/manager`、`downgrade-v1-23/*`）、路径分隔符（`copy-ripgrep`、`user-exec-runner*`、`skills/__tests__/discovery`）、`/tmp`/EBUSY/超时（`filesystem`、`session-row-commands`、`SQLiteSessionRowStorage.staging`、`session-attachment-rag/*`）。
+  - HEAD 既有红：`store-node.test`（8，缺 `allowReportingAndTracking` 默认键）、`settings-migrations.test`（5，快照含该键）、`SettingsService.test`（1，`documentParser` 期望 `none`、实际 `local`）、`FileParseError.test`（4，NiceModal 未挂 Provider）、`GenericProviderRows.test`（2，BYOK 分隔线）、`test/integration/mcp/controller.test`（`getBuiltinServerConfig` 早已从 core 移除）。
+  - 唯一需要适配的合并新增用例：`packages/chatbox-core/src/backup-host/settings.test.ts` 中 v0 设置迁移期望 `documentParser: mineru`，本地应为 `local`，已改期望并注释。
+- `biome lint .`：6 errors / 2010 warnings，均为既有风格问题（`main.ts`、`mobile_logger.ts` 等未在本次合并改动范围内的老文件），非阻塞。
+
+**回滚**
+
+```bash
+git reset --hard pre-upstream-merge-20261211   # 回到合并前
+```

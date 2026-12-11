@@ -3,6 +3,7 @@ import {
   AIProviderNoImplementedPaintError,
   ApiError,
   BaseError,
+  IncompleteGenerationError,
   ModelProviderNotFoundError,
   NetworkError,
   OCRError,
@@ -34,6 +35,7 @@ export function isExpectedGenerationError(error: unknown): boolean {
     error instanceof NetworkError ||
     error instanceof AIProviderNoImplementedPaintError ||
     error instanceof ModelProviderNotFoundError ||
+    error instanceof IncompleteGenerationError ||
     APICallError.isInstance(error) ||
     (error instanceof OCRError && error.cause instanceof BaseError) ||
     isProviderErrorPayload(error) ||

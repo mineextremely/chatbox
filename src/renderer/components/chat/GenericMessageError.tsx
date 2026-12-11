@@ -3,18 +3,11 @@ import { Link } from '@mui/material'
 import { TestId } from '@shared/automation/testids'
 import { aiProviderNameHash } from '@shared/models'
 import type { Message } from '@shared/types'
-import {
-  IconCheck,
-  IconChevronDown,
-  IconChevronRight,
-  IconCopy,
-  IconLanguage,
-  IconReload,
-} from '@tabler/icons-react'
+import { IconCheck, IconCopy, IconLanguage, IconReload } from '@tabler/icons-react'
 import type React from 'react'
 import { useCallback, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { ErrorNotice } from '@/components/common/ErrorNotice'
+import { ErrorNotice, ErrorNoticeAction, ErrorNoticeActions, ErrorNoticeDetails } from '@/components/common/ErrorNotice'
 import classes from '@/components/common/ErrorNotice.module.css'
 import { AppTooltip as Tooltip } from '@/components/ui/tooltip'
 import { useCopied } from '@/hooks/useCopied'
@@ -23,9 +16,6 @@ import { translateTexts } from '@/packages/translation'
 import * as settingActions from '@/stores/settingActions'
 import { useLanguage, useSettingsStore } from '@/stores/settingsStore'
 import type { MessageErrorPresentation } from './message-error-presentation'
-
-const MAX_CHARS = 200
-const MAX_LINES = 3
 
 const httpStatusCodeI18nKeys: Record<number, string> = {
   401: 'HTTP error: Unauthorized (401). The API key for your configured {{apiProvider}} API may be invalid, expired, or entered incorrectly. Please check it and configure it again.',
@@ -36,16 +26,6 @@ const httpStatusCodeI18nKeys: Record<number, string> = {
   502: 'HTTP error: Bad Gateway (502). The server received an invalid response from the upstream service. This is usually a temporary issue, please try again later.',
   503: 'HTTP error: Service Unavailable (503). The server is temporarily unavailable, possibly due to maintenance or overload. Please try again later.',
   504: 'HTTP error: Gateway Timeout (504). The server did not receive a timely response from the upstream service. This is usually a temporary issue, please try again later.',
-}
-
-function shouldTruncate(text: string): boolean {
-  return text.length > MAX_CHARS || text.split('\n').length > MAX_LINES
-}
-
-function getTruncatedText(text: string): string {
-  if (text.length > MAX_CHARS) return `${text.slice(0, MAX_CHARS)}...`
-  const lines = text.split('\n')
-  return lines.length > MAX_LINES ? `${lines.slice(0, MAX_LINES).join('\n')}...` : text
 }
 
 const errorLinkStyle: React.CSSProperties = {
@@ -65,7 +45,7 @@ function ErrorActionButtons(props: {
 }) {
   const { showTranslateButton, translatedText, isTranslating, copied, onTranslate, onCopy, t } = props
   return (
-    <Flex gap={4} className={classes.actions}>
+    <Flex gap={4}>
       {showTranslateButton && (
         <Tooltip label={translatedText ? t('Show original') : t('Translate')} withArrow openDelay={1000}>
           <ActionIcon
@@ -240,7 +220,6 @@ export function GenericMessageError(props: {
   const translatedText = translation?.source === presentation.errorMessage ? translation.text : null
   const displayedErrorMessage = translatedText ?? presentation.errorMessage
   const { copied, copy } = useCopied(displayedErrorMessage)
-  const isTruncated = shouldTruncate(presentation.errorMessage)
   const showTranslateButton = language !== 'en' && presentation.errorMessage.length > 0
 
   const handleTranslate = useCallback(async () => {
@@ -270,56 +249,44 @@ export function GenericMessageError(props: {
         </Text>
       )}
       {onRetry && (
-        <button
-          type="button"
-          className={classes.retry}
-          disabled={retrying}
-          aria-label={t('Retry') || undefined}
-          data-testid={TestId.message.errorRetry}
-          onClick={async () => {
-            setRetrying(true)
-            try {
-              await onRetry()
-            } finally {
-              setRetrying(false)
-            }
-          }}
-        >
-          {t('Retry')}
-          {retrying ? <Loader size={14} /> : <IconReload size={14} />}
-        </button>
+        <ErrorNoticeActions>
+          <ErrorNoticeAction
+            icon={IconReload}
+            loading={retrying}
+            testId={TestId.message.errorRetry}
+            onClick={async () => {
+              setRetrying(true)
+              try {
+                await onRetry()
+              } finally {
+                setRetrying(false)
+              }
+            }}
+          >
+            {t('Retry')}
+          </ErrorNoticeAction>
+        </ErrorNoticeActions>
       )}
       {displayedErrorMessage && (
-        <div className={classes.details}>
-          {isTruncated && (
-            <ActionIcon
-              variant="transparent"
-              size={16}
-              color="gray"
-              className={classes.collapse}
-              aria-label={expanded ? t('Show less') : t('Show more')}
-              aria-expanded={expanded}
-              onClick={() => setExpanded(!expanded)}
-            >
-              {expanded ? <IconChevronDown size={14} /> : <IconChevronRight size={14} />}
-            </ActionIcon>
-          )}
-          <div className={classes.detailText}>
-            {isTruncated && !expanded ? getTruncatedText(displayedErrorMessage) : displayedErrorMessage}
-          </div>
-          <ErrorActionButtons
-            showTranslateButton={showTranslateButton}
-            translatedText={translatedText}
-            isTranslating={isTranslating}
-            copied={copied}
-            onTranslate={() => {
-              if (!expanded) setExpanded(true)
-              void handleTranslate()
-            }}
-            onCopy={copy}
-            t={t}
-          />
-        </div>
+        <ErrorNoticeDetails
+          text={displayedErrorMessage}
+          expanded={expanded}
+          onExpandedChange={setExpanded}
+          actions={
+            <ErrorActionButtons
+              showTranslateButton={showTranslateButton}
+              translatedText={translatedText}
+              isTranslating={isTranslating}
+              copied={copied}
+              onTranslate={() => {
+                if (!expanded) setExpanded(true)
+                void handleTranslate()
+              }}
+              onCopy={copy}
+              t={t}
+            />
+          }
+        />
       )}
     </ErrorNotice>
   )

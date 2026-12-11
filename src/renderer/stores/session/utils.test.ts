@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
-import type { Message, Session, SessionSettings, Settings } from '@shared/types'
 import { InMemorySessionRepository } from '@chatbox/core/testing'
+import type { Message, Session, SessionSettings, Settings } from '@shared/types'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { resolveMessageErrorPresentation } from '@/components/chat/message-error-presentation'
 

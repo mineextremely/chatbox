@@ -1,7 +1,8 @@
+import { useQuery } from '@tanstack/react-query'
 import { compareVersions } from 'compare-versions'
 import dayjs from 'dayjs'
 import { useAtomValue } from 'jotai'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import { remoteConfigAtom } from '@/stores/atoms'
 import { CHATBOX_BUILD_CHANNEL, CHATBOX_BUILD_PLATFORM } from '@/variables'
 import platform from '../platform'
@@ -27,9 +28,14 @@ export function isFirstDay(): boolean {
   return today.isSame(installDay, 'day')
 }
 
+/** App version, resolved once for every component that reads it. */
 export default function useVersion() {
   const remoteConfig = useAtomValue(remoteConfigAtom)
-  const [version, _setVersion] = useState('')
+  const { data: version = '' } = useQuery({
+    queryKey: ['app-version'],
+    queryFn: () => platform.getVersion(),
+    staleTime: Number.POSITIVE_INFINITY,
+  })
   const isStoreReviewPlatform =
     CHATBOX_BUILD_PLATFORM === 'ios' ||
     (CHATBOX_BUILD_PLATFORM === 'android' && CHATBOX_BUILD_CHANNEL === 'google_play')
@@ -42,22 +48,6 @@ export default function useVersion() {
       compareVersions(version, remoteConfig.current_version) === 1,
     [version, remoteConfig]
   )
-  const updateCheckTimer = useRef<NodeJS.Timeout>()
-  useEffect(() => {
-    const handler = async () => {
-      const version = await platform.getVersion()
-      _setVersion(version)
-
-    }
-    handler()
-    updateCheckTimer.current = setInterval(handler, 2 * 60 * 60 * 1000)
-    return () => {
-      if (updateCheckTimer.current) {
-        clearInterval(updateCheckTimer.current)
-        updateCheckTimer.current = undefined
-      }
-    }
-  }, [])
 
   // True when all async data needed to evaluate isExceeded has loaded.
   // On non-store platforms this is always true (no defense to evaluate).

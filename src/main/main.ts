@@ -2,6 +2,7 @@
 // references at top level. Must run before any module that loads pdfjs, so keep
 // this as the very first import. See pdfjs-globals.ts for details.
 import './pdfjs-globals'
+import { isDebugBuild } from './build-flags'
 
 // Validate QA profile and task isolation before any Electron module can touch userData.
 import { CHATBOX_QA_PREFLIGHT } from './qa-preflight'
@@ -60,7 +61,10 @@ import { isQuitForInstallRequested } from './installer-command'
 import Locale from './locales'
 import * as mcpIpc from './mcp/ipc-stdio-transport'
 import MenuBuilder from './menu'
+import { mainModelRegistry } from './model-registry'
 import { registerOAuthHandlers } from './oauth'
+import { registerOnDeviceEmbeddingHandlers } from './on-device-embedding/ipc-handlers'
+import { stopEmbeddingWorker } from './on-device-embedding/process'
 import * as proxy from './proxy'
 import { getMainRuntimePolicy } from './qa-runtime'
 import { getQaWindowPlacementMode, resolveQaWindowBounds } from './qa-window'
@@ -68,6 +72,8 @@ import { runRipgrepSearch } from './ripgrep-search'
 import { cleanupSandboxResources, registerSandboxHandlers } from './sandbox'
 import { bufferToArrayBuffer } from './sandbox/read-file-base64'
 import { registerSkillsHandlers } from './skills'
+import { registerSpeechHandlers } from './speech/ipc-handlers'
+import { stopQwen3AsrWorker } from './speech/qwen3-asr-process'
 import {
   delStoreBlob,
   getConfig,
@@ -167,11 +173,13 @@ process.on('uncaughtException', (error) => {
 
 const knowledgeBaseInitPromise =
   IS_HARMONY_BUILD && !IS_HARMONY_KB_ENABLED
-    ? Promise.resolve()
+    ? Promise.resolve(false)
     : import('./knowledge-base/index.js')
         .then((mod) => mod.getInitPromise())
+        .then(() => true)
         .catch((error) => {
           log.error('[KB] Failed to initialize knowledge base during bootstrap:', error)
+          return false
         })
 
 const TRUTHY_ENV_VALUES = new Set(['1', 'true', 'yes', 'on'])
@@ -438,7 +446,7 @@ if (process.env.NODE_ENV === 'production') {
   sourceMapSupport.install()
 }
 
-const isDebug = process.env.NODE_ENV === 'development' || process.env.DEBUG_PROD === 'true'
+const isDebug = isDebugBuild()
 
 if (isDebug) {
   electronDebug()
@@ -745,6 +753,7 @@ if (quitForInstallRequested) {
   app
     .whenReady()
     .then(async () => {
+      void mainModelRegistry.prefetchModelRegistry()
       await knowledgeBaseInitPromise
       await createWindow()
       startupWindowCreated = true
@@ -802,6 +811,8 @@ if (quitForInstallRequested) {
           log.error('shortcut: failed to unregister', e)
         }
         mcpIpc.closeAllTransports()
+        stopQwen3AsrWorker()
+        stopEmbeddingWorker()
         destroyTray()
       })
       app.on('before-quit', (event) => {
@@ -903,9 +914,6 @@ ipcMain.handle('getPlatform', () => {
 })
 ipcMain.handle('getArch', () => {
   return process.arch
-})
-ipcMain.handle('getHostname', () => {
-  return os.hostname()
 })
 ipcMain.handle('getDeviceName', () => {
   if (process.platform === 'darwin') {
@@ -1140,14 +1148,6 @@ ipcMain.handle('fs:write', async (_event, params: { filePath: string; content: s
 
 ipcMain.handle('fs:edit', async (_event, params: FileEditRequest) => editTextFile(params))
 
-ipcMain.handle('parseUrl', async (event, url: string) => {
-  // const result = await readability(url, { maxLength: 1000 })
-  // const key = 'parseUrl-' + uuidv4()
-  // await setStoreBlob(key, result.text)
-  // return JSON.stringify({ key, title: result.title })
-  return JSON.stringify({ key: '', title: '' })
-})
-
 ipcMain.handle('isFullscreen', () => {
   return mainWindow?.isFullScreen() || false
 })
@@ -1244,6 +1244,8 @@ registerSandboxHandlers()
 registerSkillsHandlers()
 registerOAuthHandlers()
 registerAgentPersonaHandlers()
+registerSpeechHandlers()
+registerOnDeviceEmbeddingHandlers(knowledgeBaseInitPromise)
 if (!IS_HARMONY_BUILD) {
   registerDesktopDirectRequestHandlers()
   registerBuiltInBrowserHandlers()

@@ -1,7 +1,19 @@
 import type { ToolSet } from 'ai'
 import { throwIfAborted } from '../utils/abort'
 import type { MCPController } from './controller'
+import { exposeMCPTools } from './deferred-tools'
 import type { MCPServerConfig } from './types'
+
+/** Whether a generation offers MCP tools; when it does not, no server is started for it. */
+export function usesMCPTools({
+  enabled,
+  model,
+}: {
+  enabled: boolean
+  model: { isSupportToolUse(mode: 'agent'): boolean }
+}): boolean {
+  return enabled && model.isSupportToolUse('agent')
+}
 
 export async function prepareRemoteMCPTools({
   controller,
@@ -15,8 +27,8 @@ export async function prepareRemoteMCPTools({
   model: { isSupportToolUse(mode: 'agent'): boolean }
   settings: { mcp: { servers: MCPServerConfig[] } }
   signal: AbortSignal
-}): Promise<{ tools: ToolSet; unavailable: string[] }> {
-  if (!enabled || !model.isSupportToolUse('agent')) return { tools: {}, unavailable: [] }
+}): Promise<{ tools: ToolSet; instructions: string; unavailable: string[] }> {
+  if (!usesMCPTools({ enabled, model })) return { tools: {}, instructions: '', unavailable: [] }
   throwIfAborted(signal)
   const configs = settings.mcp.servers.filter((config) => config.enabled)
   await Promise.all(
@@ -33,7 +45,7 @@ export async function prepareRemoteMCPTools({
       .map((config) => config.id)
   )
   return {
-    tools: controller.getAvailableTools(ready),
+    ...(await exposeMCPTools(controller.getAvailableToolGroups(ready))),
     unavailable: configs.filter((config) => !ready.has(config.id)).map((config) => config.name),
   }
 }

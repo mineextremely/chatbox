@@ -1,17 +1,22 @@
 import { Alert, Button, Flex, Group, Pill, Stack, Text } from '@mantine/core'
 import { SystemProviders } from '@shared/defaults'
+import { supportsModelVision } from '@shared/models/capabilities'
+import { ON_DEVICE_EMBEDDING_MODEL, ON_DEVICE_PROVIDER_ID } from '@shared/on-device-embedding'
 import type { KnowledgeBase, ProviderModelInfo } from '@shared/types'
 import type { DocumentParserConfig, DocumentParserType } from '@shared/types/settings'
 import { parseKnowledgeBaseModelString } from '@shared/utils/knowledge-base-model-parser'
 import { IconAlertTriangle, IconInfoCircle, IconPlus } from '@tabler/icons-react'
-import compact from 'lodash/compact'
-import flatten from 'lodash/flatten'
 import type React from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Modal } from '@/components/layout/Overlay'
 import { SettingsListItem, SettingsPage, SettingsSection } from '@/components/settings/SettingsLayout'
 import { useProviders } from '@/hooks/useProviders'
+import {
+  onDeviceEmbeddingOptionGroups,
+  useOnDeviceEmbeddingStatus,
+} from '@/packages/local-models/on-device-embedding'
+import { getLocalService, getServiceLocation } from '@/packages/local-models/services'
 import { toastError } from '@/packages/toast'
 import platform from '@/platform'
 import { useSettingsStore } from '@/stores/settingsStore'
@@ -24,6 +29,7 @@ import {
   KnowledgeBaseModelSelectors,
   KnowledgeBaseNameInput,
 } from './KnowledgeBaseForm'
+import { ServiceModelNotice } from './ServiceModelNotice'
 
 interface ModelPillProps {
   modelValue: string | null | undefined
@@ -105,34 +111,47 @@ const KnowledgeBasePage: React.FC = () => {
 
   const { providers } = useProviders()
 
+  // One group per provider; Ollama and LM Studio groups also say whether the service runs on this device.
   const getModelList = useCallback(
     (filter: (model: ProviderModelInfo) => boolean) => {
-      return compact(
-        flatten(
-          providers.map((provider) => {
-            return provider.models?.filter(filter).map((model) => {
-              return {
-                label: `${provider.name} | ${model.nickname || model.modelId}`,
-                value: `${provider.id}:${model.modelId}`,
-              }
-            })
-          })
-        )
-      )
+      return providers
+        .map((provider) => {
+          const service = getLocalService(provider.id)
+          const location = service ? getServiceLocation(provider.apiHost || service.defaultApiHost) : undefined
+          const locationLabel =
+            location === 'local' ? t('This device') : location === 'remote' ? t('Remote server') : undefined
+          return {
+            group: locationLabel ? `${provider.name} · ${locationLabel}` : provider.name,
+            items: (provider.models ?? []).filter(filter).map((model) => ({
+              label: `${provider.name} | ${model.nickname || model.modelId}`,
+              value: `${provider.id}:${model.modelId}`,
+            })),
+          }
+        })
+        .filter((group) => group.items.length > 0)
     },
-    [providers]
+    [providers, t]
   )
 
+  const { data: onDeviceEmbeddingStatus } = useOnDeviceEmbeddingStatus()
+
   const embeddingModelList = useMemo(() => {
-    return getModelList((model) => !!model.type && model.type === 'embedding')
-  }, [getModelList])
+    return [
+      ...onDeviceEmbeddingOptionGroups(
+        onDeviceEmbeddingStatus,
+        kbList.map((kb) => kb.embeddingModel),
+        t('Downloaded by Chatbox')
+      ),
+      ...getModelList((model) => !!model.type && model.type === 'embedding'),
+    ]
+  }, [getModelList, onDeviceEmbeddingStatus, kbList, t])
 
   const rerankModelList = useMemo(() => {
     return getModelList((model) => model.type === 'rerank')
   }, [getModelList])
 
   const visionModelList = useMemo(() => {
-    return getModelList((model) => !!model.capabilities?.includes('vision'))
+    return getModelList((model) => supportsModelVision(model))
   }, [getModelList])
 
   const knowledgeBaseController = useMemo(() => {
@@ -141,6 +160,7 @@ const KnowledgeBasePage: React.FC = () => {
 
   const getProviderName = useCallback(
     (providerId: string) => {
+      if (providerId === ON_DEVICE_PROVIDER_ID) return t('Downloaded by Chatbox')
       if (SystemProviders().some((it) => it.id === providerId)) {
         return SystemProviders().find((it) => it.id === providerId)?.name
       }
@@ -152,11 +172,14 @@ const KnowledgeBasePage: React.FC = () => {
 
       return providerId
     },
-    [customProviders]
+    [customProviders, t]
   )
 
   const getModelName = useCallback(
     (providerId: string, modelId: string) => {
+      if (providerId === ON_DEVICE_PROVIDER_ID && modelId === ON_DEVICE_EMBEDDING_MODEL.id) {
+        return ON_DEVICE_EMBEDDING_MODEL.name
+      }
       const provider = providers.find((it) => it.id === providerId)
       if (provider) {
         const model = provider.models?.find((it) => it.modelId === modelId)
@@ -172,9 +195,11 @@ const KnowledgeBasePage: React.FC = () => {
     (modelString: string) => {
       const parsed = parseKnowledgeBaseModelString(modelString)
       if (!parsed) return false
+      // Until its status loads, the downloaded model is not flagged.
+      if (parsed.providerId === ON_DEVICE_PROVIDER_ID) return onDeviceEmbeddingStatus?.installed ?? true
       return providers.some((provider) => provider.id === parsed.providerId)
     },
-    [providers]
+    [providers, onDeviceEmbeddingStatus]
   )
 
   function formatModelName(model: string) {
@@ -371,6 +396,7 @@ const KnowledgeBasePage: React.FC = () => {
             onVisionModelChange={setEditVisionModel}
             isEmbeddingDisabled
           />
+          <ServiceModelNotice embeddingModel={editKb?.embeddingModel} />
           <KnowledgeBaseFormActions
             onCancel={() => setEditKb(null)}
             onConfirm={handleSaveEditKb}

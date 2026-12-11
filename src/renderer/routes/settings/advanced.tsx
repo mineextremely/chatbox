@@ -5,7 +5,7 @@ import { useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { DiagnosticLogsRow } from '@/components/settings/DataSections'
 import { isValidProxyAddress } from '@/components/settings/proxy-address'
-import { SettingRow, SettingSwitchRow, SettingsPage, SettingsSection } from '@/components/settings/SettingsLayout'
+import { SettingRow, SettingsPage, SettingsSection } from '@/components/settings/SettingsLayout'
 import { useFieldDraft } from '@/hooks/useFieldDraft'
 import platform from '@/platform'
 import { settingsStore, useSettingsStore } from '@/stores/settingsStore'
@@ -55,7 +55,7 @@ function ProxyRow() {
 
   return (
     <SettingRow
-      id="proxy"
+      settingId="proxy"
       label={t('Network Proxy')}
       description={t('Supports http, https and socks5. Leave empty to connect directly.')}
       controlLayout="block"
@@ -122,7 +122,6 @@ function ProxyRow() {
 
 export function RouteComponent() {
   const { t } = useTranslation()
-  const setSettings = useSettingsStore((s) => s.setSettings)
 
   return (
     <SettingsPage title={t('Advanced')} description={t('Network, diagnostics and privacy.')}>

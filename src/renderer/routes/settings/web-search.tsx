@@ -86,7 +86,7 @@ export function RouteComponent() {
     <SettingsPage title={t('Web Search')} description={t('The search service used when a model searches the web.')}>
       <SettingsSection title={t('Search Provider')}>
         <SettingRow
-          id="search-provider"
+          settingId="search-provider"
           label={t('Search Provider')}
           description={providerNote}
           status={<ProvidedTools provider={provider} />}
@@ -106,7 +106,7 @@ export function RouteComponent() {
         {provider === 'searxng' && (
           <CheckedFieldRow
             key="searxng"
-            id="searxng-url"
+            settingId="searxng-url"
             label={t('SearXNG Instance URL')}
             description={t('The SearXNG instance must enable JSON output format in search settings.')}
             value={webSearch.searxngBaseUrl}
@@ -121,7 +121,7 @@ export function RouteComponent() {
         {provider === 'tavily' && (
           <CheckedFieldRow
             key="tavily"
-            id="tavily-api-key"
+            settingId="tavily-api-key"
             label={t('Tavily API Key')}
             secret
             value={webSearch.tavilyApiKey}
@@ -134,7 +134,7 @@ export function RouteComponent() {
         {provider === 'bocha' && (
           <CheckedFieldRow
             key="bocha"
-            id="bocha-api-key"
+            settingId="bocha-api-key"
             label={t('BoCha API Key')}
             secret
             value={webSearch.bochaApiKey}
@@ -149,7 +149,7 @@ export function RouteComponent() {
         {provider === 'querit' && (
           <CheckedFieldRow
             key="querit"
-            id="querit-api-key"
+            settingId="querit-api-key"
             label={t('Querit API Key')}
             secret
             value={webSearch.queritApiKey}
@@ -165,7 +165,7 @@ export function RouteComponent() {
       {provider === 'querit' && (
         <SettingsSection title={t('Querit Search Options')}>
           <SettingRow
-            id="querit-max-results"
+            settingId="querit-max-results"
             label={t('Max Results')}
             description={t('Maximum number of results to return.')}
             control={(fieldId) => (
@@ -181,7 +181,7 @@ export function RouteComponent() {
             )}
           />
           <SettingRow
-            id="querit-time-range"
+            settingId="querit-time-range"
             label={t('Time Range')}
             description={t('Time range of the search. For example, the last month.')}
             control={(fieldId) => (
